@@ -47,7 +47,7 @@
     const wUnique = Object.keys(itens).length - kUnique;
     msg('pronto, ' + lidos + ' anúncios. Voltando para o painel…');
     window.name = 'PAINELDASH1' + JSON.stringify({ v: 1, at: new Date().toISOString(), rate, kTotal, kUnique, wTotal, wUnique, itens });
-    location.href = SITE + '#dash';
+    location.href = SITE + '?t=' + Date.now() + '#dash';
   } catch (e) {
     msg('não deu para ler a DashSkins (' + e.message + '). Recarregue a página e clique no favorito de novo.');
     window.__painelDash = false;
