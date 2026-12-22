@@ -1,0 +1,50 @@
+name: Atualizar preços
+on:
+  schedule:
+    # De hora em hora, das 9h às 23h de Brasília (12h às 2h UTC)
+    - cron: '20 0-2,12-23 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['data/dash.txt', 'config/armas.csv', 'scripts/coletar.mjs', 'index.html', 'img/**', '.github/workflows/atualizar.yml']
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: atualizar
+  cancel-in-progress: false
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Coletar preços
+        run: node scripts/coletar.mjs
+        env:
+          CSFLOAT_KEY: ${{ secrets.CSFLOAT_KEY }}
+      - name: Salvar dados no repositório
+        run: |
+          git config user.name "painel-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "Preços de $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q && break; sleep 5; done
+      - name: Montar o site
+        run: |
+          mkdir -p _site
+          cp -r index.html img data config _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

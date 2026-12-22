@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facas e armas: onde está mais barato</title>
+<meta name="description" content="Compara o preço de facas e armas de CS2 entre DashSkins, NeshaStore, CSFloat, Waxpeer, Market CSGO e Steam. Atualiza de hora em hora.">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root {
+  color-scheme: light dark;
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 16px; --cds-gap-lg: 24px;
+  --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 16px; --cds-radius: 8px;
+  --cds-font-size-caption: 13px; --cds-font-size-body: 15px; --cds-font-size-heading: 17px; --cds-font-size-title: 26px; --cds-font-weight-medium: 600;
+  --color-bg: #faf9f5; --color-panel: #ffffff; --color-fg: #1f1e1d; --color-fg-muted: #66645e; --color-border-line: #e3e1d9;
+  --color-ok: #17784a; --color-bad: #b93a2b; --color-warn: #a86b12;
+  --cds-text-secondary: #66645e; --cds-chart-reference: #8f8d85; --cds-chart-muted: #b7b5ac; --cds-chart-grid: #ecebe4; --cds-chart-axis: #c8c6be;
+  --cds-surface-popover: #ffffff; --cds-border: #e3e1d9; --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, .12);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1b1a18; --color-panel: #252421; --color-fg: #f1efe8; --color-fg-muted: #a9a79f; --color-border-line: #3a3935;
+    --color-ok: #4fc48c; --color-bad: #ff7466; --color-warn: #e3ab4f;
+    --cds-text-secondary: #a9a79f; --cds-chart-reference: #7b7972; --cds-chart-muted: #5d5b55; --cds-chart-grid: #312f2c; --cds-chart-axis: #4a4844;
+    --cds-surface-popover: #2d2c29; --cds-border: #3a3935; --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, .5);
+  }
+}
+html, body { margin: 0; background: var(--color-bg); }
+.fk { max-width: 1180px; margin: 0 auto; padding: 24px 16px 56px; }
+.dash-select { font: inherit; font-size: 16px; padding: 6px 8px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); min-height: 40px; }
+.dash-skeleton { color: var(--color-fg-muted); }
+a { color: inherit; }
+@media (max-width: 600px) { :root { --cds-font-size-title: 22px; } .fk { padding: 16px 12px 48px; } }
+</style>
+<style>
+.fk { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.fk-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.fk-lede { margin: var(--cds-gap-sm) 0 0; font-size: var(--cds-font-size-body); line-height: 1.5; max-width: 62em; }
+.fk-lede b { font-variant-numeric: tabular-nums; }
+.fk-updated { margin: var(--cds-gap-xs) 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.fk-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.fk-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.fk-kpi-l { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+.fk-kpi-v { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: var(--cds-gap-xs) 0; }
+.fk-kpi-n { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; line-height: 1.4; }
+.fk-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.fk-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-md); line-height: 1.45; }
+.fk-chart { position: relative; min-height: 320px; }
+.fk-chart svg { display: block; overflow: visible; }
+.fk-chart text { font-family: var(--font-anthropic-sans); }
+.fk-lbl { font-size: 11px; fill: var(--color-fg); }
+.fk-val { font-size: 11px; fill: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+.fk-axis text { font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); }
+.fk-axis path, .fk-axis line { stroke: var(--cds-chart-axis); }
+.fk-grid line { stroke: var(--cds-chart-grid); }
+.fk-quad { font-size: 11px; fill: var(--cds-text-secondary); }
+.fk-tip { position: absolute; pointer-events: none; z-index: 2; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); line-height: 1.45; max-width: 240px; }
+.fk-tip strong { display: block; margin-bottom: 2px; }
+.fk-tip span { display: block; color: var(--cds-text-secondary); }
+.fk-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); padding: 0; list-style: none; }
+.fk-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.fk-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-md); }
+.fk-controls label { display: flex; flex-direction: column; gap: 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.fk-tablewrap { overflow-x: auto; }
+.fk-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.fk-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.fk-table td { padding: 7px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: middle; }
+.fk-table td.fk-num, .fk-table th.fk-num { text-align: right; white-space: nowrap; }
+.fk-table td.fk-name { min-width: 230px; }
+.fk-nm { display: flex; align-items: center; gap: 8px; }
+.fk-img { display: block; flex: none; background-repeat: no-repeat; }
+.fk-hero-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-md); }
+.fk-hero-top > div { min-width: 0; flex: 1 1 260px; }
+.fk-tabs { display: flex; gap: var(--cds-gap-sm); margin: var(--cds-gap-md) 0 0; }
+.fk-tabs button { font: inherit; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); min-height: 44px; padding: 6px 22px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.fk-tabs button[aria-selected="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+.fk-tabs button:focus-visible { outline: 2px solid var(--color-ok); outline-offset: 2px; }
+.fk-grupo { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.fk-grupo[hidden] { display: none; }
+.fk-band { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.fk-select { font: inherit; font-size: 16px; padding: 6px 8px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); min-height: 40px; }
+.fk-table td.fk-warn { color: var(--color-fg-muted); min-width: 130px; }
+.fk-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; white-space: nowrap; border: 1px solid var(--color-border-line); }
+.fk-pill.good { color: var(--color-ok); border-color: var(--color-ok); }
+.fk-pill.mid { color: var(--color-fg-muted); }
+.fk-pill.bad { color: var(--color-bad); border-color: var(--color-bad); }
+.fk-pill.unk { color: var(--color-warn); border-color: var(--color-warn); }
+.fk-pos { color: var(--color-ok); }
+.fk-table td.fk-best { font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
+.fk-neg { color: var(--color-bad); }
+.fk-links a { color: var(--color-fg); margin-right: 8px; white-space: nowrap; }
+.fk-hero { border-width: 2px; border-color: var(--color-ok); }
+.fk-hero-name { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: var(--cds-gap-xs) 0 0; }
+.fk-hero-sub { margin: var(--cds-gap-xs) 0 var(--cds-gap-md); color: var(--color-fg-muted); }
+.fk-hero-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-sm); }
+.fk-btn { display: inline-block; padding: 6px 14px; border-radius: var(--cds-radius); border: 1px solid var(--color-fg); color: var(--color-fg); text-decoration: none; font-weight: var(--cds-font-weight-medium); }
+.fk-details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.fk-details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; line-height: 1.55; font-size: var(--cds-font-size-body); }
+</style>
+<script>
+// Substitui o motor do painel do Claude: carrega os dados do próprio site e redesenha.
+window.dash = (() => {
+  const sets = {}, calcs = {}, draws = {};
+  const st = (n) => sets[n] || { status: 'loading' };
+  function data(n) {
+    const c = calcs[n];
+    if (!c) return st(n);
+    const ins = c.inputs.map(st);
+    if (ins.some((s) => s.status === 'loading')) return { status: 'loading' };
+    if (ins.some((s) => s.status === 'error')) return { status: 'error' };
+    if (!c.cache) { try { c.cache = { status: 'ok', data: c.fn(...ins.map((s) => s.data)) }; } catch (e) { console.error(n, e); c.cache = { status: 'error' }; } }
+    return c.cache;
+  }
+  function draw(n, fn) {
+    if (fn) draws[n] = fn;
+    const f = draws[n]; if (!f) return;
+    document.querySelectorAll('[data-draw="' + n + '"]').forEach((el) => { try { f(el); } catch (e) { console.error(n, e); } });
+  }
+  function calc(n, spec) { calcs[n] = spec; }
+  function set(n, v) { sets[n] = v; for (const c of Object.values(calcs)) c.cache = null; for (const k of Object.keys(draws)) draw(k); }
+  return { data, draw, calc, _set: set };
+})();
+</script>
+</head>
+<body>
+<div class="fk">
+  <header id="topo">
+    <h1 class="fk-title">Facas e armas: onde está mais barato</h1>
+    <p class="fk-updated">Preços de <span data-draw="kpi-data">—</span> · DashSkins de <span data-draw="kpi-dash">—</span> · dólar a R$ <span data-draw="kpi-dolar" data-source="resumo" data-field="dolar" data-row="0">—</span> · atualiza sozinho de hora em hora, das 9h às 23h</p>
+    <div class="fk-tabs" role="tablist" aria-label="Escolha o que ver">
+      <button type="button" role="tab" id="tab-facas" aria-controls="grupo-facas" aria-selected="true">Facas</button>
+      <button type="button" role="tab" id="tab-armas" aria-controls="grupo-armas" aria-selected="false">Armas</button>
+    </div>
+  </header>
+
+  <div id="grupo-facas" class="fk-grupo" role="tabpanel" aria-labelledby="tab-facas">
+  <p class="fk-lede">A DashSkins tem <b data-draw="kpi-total" data-source="resumo" data-field="total_anuncios" data-row="0" class="dash-skeleton">—</b> anúncios de faca agora (<b data-draw="kpi-unicos" data-source="resumo" data-field="itens_unicos" data-row="0" class="dash-skeleton">—</b> facas diferentes) e a NeshaStore tem <b data-draw="kpi-nesha" data-source="resumo" data-field="facas_nesha" data-row="0" class="dash-skeleton">—</b>. Comparei as <b data-draw="kpi-n" data-source="resumo" data-field="n" data-row="0" class="dash-skeleton">—</b> facas mais baratas entre DashSkins, NeshaStore, CSFloat, Waxpeer e Market CSGO: em <b data-draw="kpi-fora" data-source="resumo" data-field="fora_dash" data-row="0" class="dash-skeleton">—</b> delas o menor preço não é na DashSkins. Na loja mais barata, uma faca custa normalmente <b data-draw="kpi-normal" data-source="resumo" data-field="mediana_vs_steam" data-row="0" class="dash-skeleton">—</b> menos que na Steam. Nas lojas de fora (CSFloat, Waxpeer e Market CSGO) o preço já inclui 6% de IOF e taxas.</p>
+  <section class="fk-card fk-hero" id="destaque" data-embeddable>
+    <p class="fk-kpi-l">Destaque do dia · o melhor preço em qualquer site</p>
+    <div class="fk-hero-top">
+      <div>
+        <h2 class="fk-hero-name dash-skeleton" data-draw="dest-nome" data-source="negocios" data-field="nome" data-row="0">—</h2>
+        <p class="fk-hero-sub"><span data-draw="dest-desgaste" data-source="negocios" data-field="desgaste" data-row="0">—</span> · à venda na <b data-draw="dest-onde" data-source="negocios" data-field="melhor_onde" data-row="0">—</b></p>
+      </div>
+      <span class="fk-img" data-draw="dest-img" aria-hidden="true"></span>
+    </div>
+    <div class="fk-hero-grid">
+      <div><p class="fk-kpi-l">Preço</p><p class="fk-kpi-v" data-draw="dest-preco" data-source="negocios" data-field="melhor_brl" data-row="0">—</p></div>
+      <div><p class="fk-kpi-l">Preço na Steam</p><p class="fk-kpi-v" data-draw="dest-steam" data-source="negocios" data-field="steam_brl" data-row="0">—</p><p class="fk-kpi-n">Vira saldo na Steam, que não dá para sacar</p></div>
+      <div><p class="fk-kpi-l">Abaixo da Steam</p><p class="fk-kpi-v" data-draw="dest-vs" data-source="negocios" data-field="vs_steam_pct" data-row="0">—</p><p class="fk-kpi-n">O normal hoje é <span data-draw="kpi-normal-pct" data-source="resumo" data-field="mediana_vs_steam" data-row="0">—</span></p></div>
+      <div><p class="fk-kpi-l">Na DashSkins</p><p class="fk-kpi-v" data-draw="dest-dash" data-source="negocios" data-field="dash_brl" data-row="0">—</p></div>
+    </div>
+    <p class="fk-note">Tendência do preço de venda na CSFloat: <span data-draw="dest-30d" data-source="negocios" data-field="var_30d" data-row="0">—</span> em 30 dias e <span data-draw="dest-1y" data-source="negocios" data-field="var_1y" data-row="0">—</span> em 1 ano.</p>
+    <p><a class="fk-btn" data-draw="dest-link" target="_blank" rel="noopener">—</a></p>
+  </section>
+
+  <section class="fk-card" id="top-negocios" data-embeddable>
+    <h2 class="fk-h2">Os 20 melhores negócios em qualquer site</h2>
+    <p class="fk-note">As facas que estão mais abaixo do preço da Steam na loja mais barata entre DashSkins, NeshaStore, CSFloat, Waxpeer e Market CSGO (as de fora já com 6% de IOF e taxas). Só entram facas que venderam pelo menos 5 vezes na semana na CSFloat, para dar para revender. Ficam de fora as que dependem do padrão (Case Hardened, Fade, Marble Fade).</p>
+    <div class="fk-tablewrap">
+      <table class="fk-table" data-source="negocios" data-row-key="id">
+        <thead><tr>
+          <th data-field="pos" class="fk-num">#</th>
+          <th data-field="nome">Faca</th>
+          <th data-field="desgaste">Desgaste</th>
+          <th data-field="melhor_onde">Onde</th>
+          <th data-field="melhor_brl" class="fk-num">Preço</th>
+          <th data-field="steam_brl" class="fk-num">Steam</th>
+          <th data-field="vs_steam_pct" class="fk-num">vs Steam</th>
+          <th data-field="dash_brl" class="fk-num">DashSkins</th>
+          <th data-field="var_30d" class="fk-num">30 dias</th>
+          <th>Link</th>
+        </tr></thead>
+        <tbody data-draw="top5"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="fk-cards" id="resumo-cards">
+    <div class="fk-card" id="card-fora" data-embeddable>
+      <p class="fk-kpi-l">Mais baratas fora da DashSkins</p>
+      <p class="fk-kpi-v dash-skeleton" data-draw="kpi-fora-card" data-source="resumo" data-field="fora_dash" data-row="0">—</p>
+      <p class="fk-kpi-n">Facas em que outra loja tem o menor preço</p>
+    </div>
+    <div class="fk-card" id="card-dif" data-embeddable>
+      <p class="fk-kpi-l">Menor preço vs. Steam (normal de hoje)</p>
+      <p class="fk-kpi-v" data-draw="kpi-mediana" data-source="resumo" data-field="mediana_vs_steam" data-row="0">—</p>
+      <p class="fk-kpi-n">Metade das facas está mais abaixo da Steam que isso. Bem mais abaixo = vale olhar</p>
+    </div>
+    <div class="fk-card" id="card-steam" data-embeddable>
+      <p class="fk-kpi-l">DashSkins mais cara que a melhor loja (mediana)</p>
+      <p class="fk-kpi-v" data-draw="kpi-steam" data-source="resumo" data-field="mediana_dash_vs_melhor" data-row="0">—</p>
+      <p class="fk-kpi-n">Quanto a mais você pagaria comprando na DashSkins em vez da loja mais barata</p>
+    </div>
+    <div class="fk-card" id="card-valoriza" data-embeddable>
+      <p class="fk-kpi-l">Valorizando nos últimos 30 dias</p>
+      <p class="fk-kpi-v" data-draw="kpi-valorizando" data-source="resumo" data-field="valorizando" data-row="0">—</p>
+      <p class="fk-kpi-n">Facas cujo preço de venda na CSFloat subiu mais de 3% no mês</p>
+    </div>
+  </section>
+
+  <section class="fk-card" id="grafico-diferenca" data-embeddable>
+    <h2 class="fk-h2">Menor preço de cada faca vs. Steam</h2>
+    <p class="fk-note">Quanto mais comprida a barra, mais barata a faca está em relação à Steam na loja que vende mais barato. A linha tracejada é o normal de hoje; em verde, as que estão mais baratas que o normal. Passe o mouse ou toque numa barra para ver a loja.</p>
+    <div class="fk-chart dash-skeleton" data-draw="barras" data-source="facas"></div>
+  </section>
+
+  <section class="fk-card" id="grafico-oportunidade" data-embeddable>
+    <h2 class="fk-h2">Preço x tendência dos últimos 30 dias</h2>
+    <p class="fk-note">No canto de cima à esquerda ficam as facas mais baratas em relação à Steam e que estão valorizando, as melhores para comprar pensando em revender. Toque ou passe o mouse num ponto para ver a faca.</p>
+    <div class="fk-chart dash-skeleton" data-draw="dispersao" data-source="facas"></div>
+  </section>
+
+  <section class="fk-card" id="tabela">
+    <h2 class="fk-h2">Todas as facas comparadas</h2>
+    <p class="fk-note">Preços em reais. Para cada faca vale o anúncio mais barato de cada loja; CSFloat, Waxpeer e Market CSGO já com 6% de IOF e taxas. Na CSFloat, passe o mouse no preço para ver o float. O preço da Steam é do mesmo desgaste, não do mesmo float ou padrão. Na NeshaStore, passe o mouse no preço para ver float e trava. Arraste a tabela para o lado para ver mais colunas.</p>
+    <div class="fk-controls">
+      <label>Mais barata em
+        <select class="dash-select" id="f-onde" aria-label="Filtrar pela loja mais barata">
+          <option value="">Qualquer loja</option>
+          <option value="DashSkins">DashSkins</option>
+          <option value="NeshaStore">NeshaStore</option>
+          <option value="CSFloat">CSFloat</option>
+          <option value="Waxpeer">Waxpeer</option>
+          <option value="Market CSGO">Market CSGO</option>
+        </select>
+      </label>
+      <label>Tendência 30 dias
+        <select class="dash-select" id="f-tend" aria-label="Filtrar por tendência">
+          <option value="">Todas</option>
+          <option value="Valorizando">Valorizando</option>
+          <option value="Estável">Estável</option>
+          <option value="Desvalorizando">Desvalorizando</option>
+        </select>
+      </label>
+      <label>Ordenar por
+        <select class="dash-select" id="f-ord" aria-label="Ordenar tabela">
+          <option value="steam">Mais abaixo da Steam</option>
+          <option value="var_1y">Mais valorizou em 1 ano</option>
+          <option value="var_30d">Mais valorizou em 30 dias</option>
+          <option value="barata">Mais barata</option>
+          <option value="cara">Mais cara</option>
+        </select>
+      </label>
+    </div>
+    <div class="fk-tablewrap">
+      <table class="fk-table" data-source="facas" data-row-key="id">
+        <thead>
+          <tr>
+            <th data-field="nome">Faca</th>
+            <th data-field="desgaste">Desgaste</th>
+            <th data-field="melhor_onde">Mais barata em</th>
+            <th data-field="melhor_brl" class="fk-num">Menor preço</th>
+            <th data-field="steam_brl" class="fk-num">Steam</th>
+            <th data-field="vs_steam_pct" class="fk-num">vs Steam</th>
+            <th data-field="dash_brl" class="fk-num">DashSkins</th>
+            <th data-field="nesha_brl" class="fk-num">NeshaStore</th>
+            <th data-field="csf_brl" class="fk-num">CSFloat</th>
+            <th data-field="wax_brl" class="fk-num">Waxpeer</th>
+            <th data-field="tm_brl" class="fk-num">Market CSGO</th>
+            <th data-field="var_30d" class="fk-num">30 dias</th>
+            <th data-field="var_1y" class="fk-num">1 ano</th>
+            <th data-field="avisos">Atenção</th>
+            <th>Links</th>
+          </tr>
+        </thead>
+        <tbody data-draw="linhas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  </div>
+
+  <div id="grupo-armas" class="fk-grupo" role="tabpanel" aria-labelledby="tab-armas" hidden>
+  <h2 class="fk-band" id="armas">Armas</h2>
+  <p class="fk-lede">Na DashSkins há <b data-draw="a-kpi-total" data-source="armas_resumo" data-field="total_anuncios" data-row="0" class="dash-skeleton">—</b> anúncios das armas da sua tabela dentro das faixas de preço (<b data-draw="a-kpi-unicos" data-source="armas_resumo" data-field="itens_unicos" data-row="0" class="dash-skeleton">—</b> itens diferentes), e a NeshaStore tem <b data-draw="a-kpi-nesha" data-source="armas_resumo" data-field="nesha" data-row="0" class="dash-skeleton">—</b>. Comparei as <b data-draw="a-kpi-n" data-source="armas_resumo" data-field="n" data-row="0" class="dash-skeleton">—</b> mais baratas de cada arma entre DashSkins, NeshaStore, CSFloat, Waxpeer e Market CSGO: em <b data-draw="a-kpi-fora" data-source="armas_resumo" data-field="fora_dash" data-row="0" class="dash-skeleton">—</b> delas o menor preço não é na DashSkins. Na loja mais barata, uma arma custa normalmente <b data-draw="a-kpi-normal" data-source="armas_resumo" data-field="mediana_vs_steam" data-row="0" class="dash-skeleton">—</b> menos que na Steam.</p>
+  <p class="fk-updated">Armas e faixas de preço: <span data-draw="a-faixas">—</span>. Para mudar, edite o arquivo <a href="https://github.com/LucasFinly/Painel-Skins/edit/main/config/armas.csv" target="_blank" rel="noopener">armas.csv no GitHub</a> (uma arma por linha: nome, preço mínimo, preço máximo); o site atualiza em poucos minutos.</p>
+
+  <section class="fk-card fk-hero" id="armas-destaque" data-embeddable>
+    <div class="fk-hero-top">
+      <div>
+        <p class="fk-kpi-l">Destaque das armas · o melhor preço em qualquer site</p>
+        <h2 class="fk-hero-name dash-skeleton" data-draw="a-dest-nome" data-source="armas_negocios" data-field="nome" data-row="0">—</h2>
+        <p class="fk-hero-sub"><span data-draw="a-dest-desgaste" data-source="armas_negocios" data-field="desgaste" data-row="0">—</span> · à venda na <b data-draw="a-dest-onde" data-source="armas_negocios" data-field="melhor_onde" data-row="0">—</b></p>
+      </div>
+      <span class="fk-img" data-draw="a-dest-img" aria-hidden="true"></span>
+    </div>
+    <div class="fk-hero-grid">
+      <div><p class="fk-kpi-l">Preço</p><p class="fk-kpi-v" data-draw="a-dest-preco" data-source="armas_negocios" data-field="melhor_brl" data-row="0">—</p></div>
+      <div><p class="fk-kpi-l">Preço na Steam</p><p class="fk-kpi-v" data-draw="a-dest-steam" data-source="armas_negocios" data-field="steam_brl" data-row="0">—</p><p class="fk-kpi-n">Vira saldo na Steam, que não dá para sacar</p></div>
+      <div><p class="fk-kpi-l">Abaixo da Steam</p><p class="fk-kpi-v" data-draw="a-dest-vs" data-source="armas_negocios" data-field="vs_steam_pct" data-row="0">—</p><p class="fk-kpi-n">O normal hoje é <span data-draw="a-kpi-normal-pct" data-source="armas_resumo" data-field="mediana_vs_steam" data-row="0">—</span></p></div>
+      <div><p class="fk-kpi-l">Na DashSkins</p><p class="fk-kpi-v" data-draw="a-dest-dash" data-source="armas_negocios" data-field="dash_brl" data-row="0">—</p></div>
+    </div>
+    <p class="fk-note">Tendência do preço de venda na CSFloat: <span data-draw="a-dest-30d" data-source="armas_negocios" data-field="var_30d" data-row="0">—</span> em 30 dias e <span data-draw="a-dest-1y" data-source="armas_negocios" data-field="var_1y" data-row="0">—</span> em 1 ano. <span data-draw="a-dest-aviso"></span></p>
+    <p><a class="fk-btn" data-draw="a-dest-link" target="_blank" rel="noopener">—</a></p>
+  </section>
+
+  <section class="fk-card" id="armas-top" data-embeddable>
+    <h2 class="fk-h2">As 20 melhores armas em qualquer site</h2>
+    <p class="fk-note">As armas que estão mais abaixo do preço da Steam na loja mais barata entre DashSkins, NeshaStore, CSFloat, Waxpeer e Market CSGO. Ficam de fora armas abaixo de R$ 5, com menos de 5 vendas na semana na CSFloat e as que dependem do padrão (Case Hardened, Fade, Marble Fade). Em skins baratas, as taxas para revender comem boa parte da diferença.</p>
+    <div class="fk-tablewrap">
+      <table class="fk-table" data-source="armas_negocios" data-row-key="id">
+        <thead><tr>
+          <th data-field="pos" class="fk-num">#</th>
+          <th data-field="nome">Arma</th>
+          <th data-field="desgaste">Desgaste</th>
+          <th data-field="melhor_onde">Onde</th>
+          <th data-field="melhor_brl" class="fk-num">Preço</th>
+          <th data-field="steam_brl" class="fk-num">Steam</th>
+          <th data-field="vs_steam_pct" class="fk-num">vs Steam</th>
+          <th data-field="dash_brl" class="fk-num">DashSkins</th>
+          <th data-field="var_30d" class="fk-num">30 dias</th>
+          <th>Link</th>
+        </tr></thead>
+        <tbody data-draw="a-top5"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="fk-card" id="armas-tabela" data-embeddable>
+    <h2 class="fk-h2">Todas as armas comparadas</h2>
+    <p class="fk-note">De cada arma, as 8 que estão mais baratas em relação à Steam em qualquer loja, com o menor preço dentro da sua faixa. CSFloat, Waxpeer e Market CSGO já com 6% de IOF e taxas. Adesivos podem fazer uma arma valer mais; o preço da Steam é o da skin sem nada.</p>
+    <div class="fk-controls">
+      <label>Arma<select id="f-arma" class="fk-select"><option value="">Todas</option></select></label>
+      <label>Mais barata em<select id="f-a-onde" class="fk-select"><option value="">Qualquer loja</option><option>DashSkins</option><option>NeshaStore</option><option>CSFloat</option><option>Waxpeer</option><option>Market CSGO</option></select></label>
+      <label>Ordenar por<select id="f-a-ord" class="fk-select"><option value="steam">Mais abaixo da Steam</option><option value="var_30d">Valorizou mais em 30 dias</option><option value="barata">Mais barata</option><option value="cara">Mais cara</option></select></label>
+    </div>
+    <div class="fk-tablewrap">
+      <table class="fk-table" data-source="armas" data-row-key="id">
+        <thead>
+          <tr>
+            <th data-field="nome">Arma</th>
+            <th data-field="desgaste">Desgaste</th>
+            <th data-field="melhor_onde">Mais barata em</th>
+            <th data-field="melhor_brl" class="fk-num">Menor preço</th>
+            <th data-field="steam_brl" class="fk-num">Steam</th>
+            <th data-field="vs_steam_pct" class="fk-num">vs Steam</th>
+            <th data-field="dash_brl" class="fk-num">DashSkins</th>
+            <th data-field="nesha_brl" class="fk-num">NeshaStore</th>
+            <th data-field="csf_brl" class="fk-num">CSFloat</th>
+            <th data-field="wax_brl" class="fk-num">Waxpeer</th>
+            <th data-field="tm_brl" class="fk-num">Market CSGO</th>
+            <th data-field="var_30d" class="fk-num">30 dias</th>
+            <th data-field="var_1y" class="fk-num">1 ano</th>
+            <th data-field="avisos">Atenção</th>
+            <th>Links</th>
+          </tr>
+        </thead>
+        <tbody data-draw="a-linhas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  </div>
+  <details class="fk-card fk-details" id="como-calculado">
+    <summary>Como os números foram calculados</summary>
+    <ul>
+      <li>De hora em hora (das 9h às 23h), um robô do GitHub lê o estoque da NeshaStore, o menor preço de cada item na Waxpeer e no Market CSGO e o preço da Steam (que vem da Waxpeer). Dos itens escolhidos, ele também pega o histórico de vendas e o anúncio mais barato da CSFloat. Isso roda de graça nos servidores do GitHub, com o PC desligado.</li>
+      <li>A DashSkins bloqueia robôs em servidor, então o Claude lê os preços dela algumas vezes por dia, no navegador do app no seu PC, e manda para o site. A hora desses preços aparece no topo. Se ficarem com mais de 30 horas, saem do painel.</li>
+      <li>Das facas, entram as 100 que estão mais baratas em relação à Steam na loja mais barata.</li>
+      <li>Para as armas, vale o arquivo armas.csv no GitHub: só as armas listadas lá e só com o menor preço dentro da faixa de cada uma. De cada arma entram as 10 que estão mais baratas em relação à Steam.</li>
+      <li>A comparação é com o preço do mesmo item na Steam. A Steam quase sempre é mais cara que os outros sites, porque o saldo de lá não dá para sacar, então o painel mostra também o “normal de hoje”: a mediana dessa diferença entre os itens comparados. O que está bem mais abaixo da Steam que o normal é o que vale olhar. O dólar é a cotação comercial do momento.</li>
+      <li>CSFloat, Waxpeer e Market CSGO cobram em dólar, então o preço delas aparece com 6% a mais: 3,5% de IOF no cartão internacional e cerca de 2,5% de taxa de depósito e spread. Na Waxpeer e no Market CSGO o preço é o do anúncio mais barato daquele item, sem separar fase de Doppler.</li>
+      <li>Nos 20 melhores só entram itens que venderam pelo menos 5 vezes na última semana na CSFloat, para dar para revender, e cujo preço da Steam bate com as vendas reais. Quando a Steam está muito longe das vendas reais, a coluna Atenção avisa.</li>
+      <li>Os anúncios da CSFloat são lidos com uma chave de API da sua conta, guardada nos segredos do GitHub (CSFLOAT_KEY). Sem a chave, a coluna da CSFloat fica vazia. Skinport e CS.Money bloqueiam a leitura automática e ficam de fora.</li>
+      <li>30 dias e 1 ano mostram quanto o preço de venda na CSFloat subiu ou caiu nesse período. Esse histórico é lido uma vez por dia; os preços e anúncios, a cada hora. Os links da DashSkins e da NeshaStore abrem todos os anúncios da skin, do mais barato para o mais caro.</li>
+      <li>Case Hardened, Marble Fade e Fade variam muito com o padrão. A Steam, a Waxpeer e o Market CSGO não separam as fases do Doppler: nele o painel compara o mais barato de qualquer fase, e a fase aparece quando a loja mais barata informa.</li>
+      <li>Confira o anúncio antes de comprar: anúncio barato pode ser vendido em minutos. Isto não é recomendação de investimento.</li>
+    </ul>
+  </details>
+</div>
+<script>
+(function () {
+  const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  const BRL2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num1 = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const PCT = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + num1(v) + '%');
+  const short = (f) => (f.stattrak === 'sim' ? 'ST ' : '') + f.faca.replace(' Knife', '') + ' | ' + f.skin.replace('Doppler (', 'Dop. (') + ' ' + (f.desgaste === 'Vanilla' ? '' : f.desgaste);
+  // Menor preço em relação à Steam, em %: -30 quer dizer 30% mais barato que na Steam.
+  const VS = (f) => (f && f.melhor_brl != null && f.steam_brl) ? Math.round((f.melhor_brl / f.steam_brl - 1) * 1000) / 10 : null;
+  // Steam muito diferente das vendas reais da CSFloat: o preço da Steam provavelmente está desatualizado.
+  const steamDuvida = (f) => (f.avisos || '').includes('fora da curva');
+  const AVISO = (f) => (f.avisos || '').replace('preço justo fora da curva, confira', 'preço da Steam longe das vendas reais, confira').replace(/poucas vendas \((\d+)\)/, 'poucas vendas na CSFloat ($1)');
+  const MENOS = (v) => v == null ? '—' : num1(Math.abs(v)) + '%';
+  const mediana = (a) => { const s = a.filter((x) => x != null).sort((x, y) => x - y); if (!s.length) return null; const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) * 5) / 10; };
+  const corVs = (med) => (f) => (med != null && VS(f) <= med) ? 'var(--color-ok)' : 'var(--cds-chart-muted)';
+  const safe = (u) => (typeof u === 'string' && /^https?:\/\//.test(u)) ? u : null;
+
+  // Fotos oficiais da Steam de todas as facas, juntas numa imagem só (grade de 24 colunas, 128x96 cada).
+  const SPR = { url: 'img/facas.webp', W: 128, H: 96, C: 24, R: 24 };
+  const SPR_K = {"Bayonet":["Autotronic","Black Laminate","Blue Steel","Boreal Forest","Bright Water","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Freehand","Gamma Doppler (Emerald)","Gamma Doppler (Phase 1)","Gamma Doppler (Phase 2)","Gamma Doppler (Phase 3)","Gamma Doppler (Phase 4)","Lore","Marble Fade","Night","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Bowie Knife":["Autotronic","Black Laminate","Blue Steel","Boreal Forest","Bright Water","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Freehand","Gamma Doppler (Emerald)","Gamma Doppler (Phase 1)","Gamma Doppler (Phase 2)","Gamma Doppler (Phase 3)","Gamma Doppler (Phase 4)","Lore","Marble Fade","Night","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Butterfly Knife":["Autotronic","Black Laminate","Blue Steel","Boreal Forest","Bright Water","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Freehand","Gamma Doppler (Emerald)","Gamma Doppler (Phase 1)","Gamma Doppler (Phase 2)","Gamma Doppler (Phase 3)","Gamma Doppler (Phase 4)","Lore","Marble Fade","Night","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Classic Knife":["Blue Steel","Boreal Forest","Case Hardened","Crimson Web","Fade","Forest DDPAT","Night Stripe","Safari Mesh","Scorched","Slaughter","Stained","Urban Masked","Vanilla"],"Falchion Knife":["Autotronic","Black Laminate","Blue Steel","Boreal Forest","Bright Water","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Freehand","Gamma Doppler (Emerald)","Gamma Doppler (Phase 1)","Gamma Doppler (Phase 2)","Gamma Doppler (Phase 3)","Gamma Doppler (Phase 4)","Lore","Marble Fade","Night","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Flip Knife":["Autotronic","Black Laminate","Blue Steel","Boreal Forest","Bright Water","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Freehand","Gamma Doppler (Emerald)","Gamma Doppler (Phase 1)","Gamma Doppler (Phase 2)","Gamma Doppler (Phase 3)","Gamma Doppler (Phase 4)","Lore","Marble Fade","Night","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Gut Knife":["Autotronic","Black Laminate","Blue Steel","Boreal Forest","Bright Water","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Freehand","Gamma Doppler (Emerald)","Gamma Doppler (Phase 1)","Gamma Doppler (Phase 2)","Gamma Doppler (Phase 3)","Gamma Doppler (Phase 4)","Lore","Marble Fade","Night","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Huntsman Knife":["Autotronic","Black Laminate","Blue Steel","Boreal Forest","Bright Water","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Freehand","Gamma Doppler (Emerald)","Gamma Doppler (Phase 1)","Gamma Doppler (Phase 2)","Gamma Doppler (Phase 3)","Gamma Doppler (Phase 4)","Lore","Marble Fade","Night","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Karambit":["Autotronic","Black Laminate","Blue Steel","Boreal Forest","Bright Water","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Freehand","Gamma Doppler (Emerald)","Gamma Doppler (Phase 1)","Gamma Doppler (Phase 2)","Gamma Doppler (Phase 3)","Gamma Doppler (Phase 4)","Lore","Marble Fade","Night","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Kukri Knife":["Blue Steel","Boreal Forest","Case Hardened","Crimson Web","Fade","Forest DDPAT","Night Stripe","Safari Mesh","Scorched","Slaughter","Stained","Urban Masked","Vanilla"],"M9 Bayonet":["Autotronic","Black Laminate","Blue Steel","Boreal Forest","Bright Water","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Freehand","Gamma Doppler (Emerald)","Gamma Doppler (Phase 1)","Gamma Doppler (Phase 2)","Gamma Doppler (Phase 3)","Gamma Doppler (Phase 4)","Lore","Marble Fade","Night","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Navaja Knife":["Blue Steel","Boreal Forest","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Marble Fade","Night Stripe","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Nomad Knife":["Blue Steel","Boreal Forest","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Marble Fade","Night Stripe","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Paracord Knife":["Blue Steel","Boreal Forest","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Marble Fade","Night Stripe","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Shadow Daggers":["Autotronic","Black Laminate","Blue Steel","Boreal Forest","Bright Water","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Freehand","Gamma Doppler (Emerald)","Gamma Doppler (Phase 1)","Gamma Doppler (Phase 2)","Gamma Doppler (Phase 3)","Gamma Doppler (Phase 4)","Lore","Marble Fade","Night","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Skeleton Knife":["Blue Steel","Boreal Forest","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Marble Fade","Night Stripe","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Stiletto Knife":["Blue Steel","Boreal Forest","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Marble Fade","Night Stripe","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Survival Knife":["Blue Steel","Boreal Forest","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Marble Fade","Night Stripe","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Talon Knife":["Blue Steel","Boreal Forest","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Marble Fade","Night Stripe","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"],"Ursus Knife":["Blue Steel","Boreal Forest","Case Hardened","Crimson Web","Damascus Steel","Doppler (Black Pearl)","Doppler (Phase 1)","Doppler (Phase 2)","Doppler (Phase 3)","Doppler (Phase 4)","Doppler (Ruby)","Doppler (Sapphire)","Fade","Forest DDPAT","Marble Fade","Night Stripe","Rust Coat","Safari Mesh","Scorched","Slaughter","Stained","Tiger Tooth","Ultraviolet","Urban Masked","Vanilla"]};
+  const IDX = {};
+  { let i = 0; for (const [k, arr] of Object.entries(SPR_K)) for (const s of arr) IDX[k + '|' + s] = i++; }
+  // Mesma ideia para as armas: todas as 1.449 skins de arma, grade de 32 colunas, 112x84 cada.
+  const SPR2 = { url: 'img/armas.webp', W: 112, H: 84, C: 32, R: 46 };
+  const SPR2_K = {"AK-47":["AUTOEXEC","Aphrodite","Aquamarine Revenge","Asiimov","B the Monster","Baroque Purple","Black Laminate","Bloodsport","Blue Laminate","Breakthrough","Cartel","Case Hardened","Consequence of the Jinn","Crane Flight","Crossfade","Elite Build","Emerald Pinstripe","Fire Serpent","First Class","Frontside Misty","Fuel Injector","Gold Arabesque","Green Laminate","Head Shot","Hydroponic","Ice Coaled","Inheritance","Jaguar","Jet Set","Jungle Spray","Leet Museo","Legion of Anubis","Midnight Laminate","Neon Revolution","Neon Rider","Nightwish","Nouveau Rouge","Olive Polycam","Orbit Mk01","Panthera onca","Phantom Disruptor","Point Disarray","Predator","Rat Rod","Red Laminate","Redline","Safari Mesh","Safety Net","Searing Rage","Slate","Steel Delta","The Empress","The Oligarch","The Outsiders","Uncharted","VariCamo Grey","Vulcan","Wasteland Rebel","Wild Lotus","Wintergreen","X-Ray"],"AUG":["Akihabara Accept","Amber Fade","Amber Slipstream","Anodized Navy","Arctic Wolf","Aristocrat","Bengal Tiger","Carved Jade","Chameleon","Colony","Commando Company","Condemned","Contractor","Copperhead","Creep","Daedalus","Death by Puppy","Eye of Zapems","Flame Jörmungandr","Fleet Flock","Hot Rod","Lapis Lazuli","Lil' Pig","Luxe Trim","Midnight Lily","Momentum","Navy Murano","Plague","Radiation Hazard","Random Access","Ricochet","Sand Storm","Signal Scanner","Snake Pit","Spalted Wood","Steel Sentinel","Storm","Stymphalian","Surveillance","Sweeper","Syd Mead","Tom Cat","Torque","Trigger Discipline","Triqua","Wings"],"AWP":["Acheron","Arsenic Spill","Asiimov","Atheris","BOOM","Black Box","Black Nile","CMYK","Capillary","Chromatic Aberration","Chrome Cannon","Containment Breach","Corticera","Crakow!","Desert Hydra","Dragon Lore","Duality","Electric Hive","Elite Build","Exoskeleton","Exothermic","Fade","Fever Dream","Graphite","Green Energy","Gungnir","Hyper Beast","Ice Coaled","Lightning Strike","LongDog","Man-o'-war","Medusa","Mortis","Neo-Noir","Oni Taiji","PAW","POP AWP","Phobos","Pink DDPAT","Pit Viper","Printstream","Queen's Gambit","Redline","Safari Mesh","Silk Tiger","Snake Camo","Sovereign Flame","Sun in Leo","The End","The Prince","Wildfire","Worm God"],"CZ75-Auto":["Army Sheen","Chalice","Circaetus","Copper Fiber","Crimson Web","Distressed","Eco","Emerald","Emerald Quartz","Framework","Green Plaid","Hexane","Honey Paisley","Hydraulics","Imprint","Indigo","Jungle Dashed","Midnight Palm","Nitro","Pink Pearl","Poison Dart","Pole Position","Polymer","Red Astor","Silver","Slalom","Syndicate","Tacticat","The Fuschia Is Now","Tigris","Tread Plate","Tuxedo","Twist","Vendetta","Victoria","Xiangliu","Yellow Jacket"],"Desert Eagle":["Blaze","Blue Ply","Bronze Deco","Calligraffiti","Cobalt Disruption","Code Red","Conspiracy","Corinthian","Crimson Web","Directive","Eastern Enigma","Emerald Jörmungandr","Fennec Fox","Firebreathing","Golden Koi","Hand Cannon","Heat Treated","Heirloom","Hypnotic","Kumicho Dragon","Light Rail","Mecha Industries","Meteorite","Midnight Storm","Mint Fan","Mudder","Mulberry","Naga","Night","Night Heist","Ocean Drive","Oxide Blaze","Pilot","Printstream","Serpent Strike","Sputnik","Starcade","Sunset Storm 壱","Sunset Storm 弐","The Bronze","The Daily Deagle","Tilted","Trigger Discipline","Urban DDPAT","Urban Rubble"],"Dual Berettas":["Angel Eyes","Anodized Navy","Balance","Black Limba","BorDeux","Briar","Cartel","Cobalt Quartz","Cobra Strike","Colony","Contractor","Demolition","Dezastre","Drift Wood","Dualing Dragons","Duelist","Elite 1.6","Emerald","Flora Carnivora","Heist","Hemoglobin","Hideout","Hydro Strike","Marina","Melondrama","Moon in Libra","Mystic Conjunction","Oil Change","Panther","Polished Malachite","Pyre","Retribution","Rose Nacre","Royal Consorts","Shred","Silver Pour","Stained","Sweet Little Angels","Switch Board","Tread","Twin Turbo","Urban Shock","Ventilators"],"FAMAS":["2A2F","Afterimage","Bad Trip","Byproduct","CaliCamo","Colony","Commemoration","Contrast Spray","Corp Defense","Crypsis","Cyanospatter","Dark Water","Decommissioned","Djinn","Doomkitty","Eye of Athena","Faulty Wiring","Grey Ghost","Half Sleeve","Halftone Wash","Hexane","Macabre","Mecha Industries","Meltdown","Meow 36","Neural Net","Night Borre","Palm","Prime Conspiracy","Pulse","Rapid Eye Movement","Roll Cage","Sergeant","Snake Song","Spitfire","Styx","Sundown","Survivor Z","Teardown","Valence","Vendetta","Waters of Nephthys","Yeti Camo","ZX Spectron"],"Five-SeveN":["Angry Mob","Anodized Gunmetal","Autumn Thicket","Berries And Cherries","Boost Protocol","Buddy","Candy Apple","Capillary","Case Hardened","Contractor","Coolant","Copper Galaxy","Crimson Blossom","Dark Polymer","Desert Seal","Fairy Tale","Fall Hazard","Flame Test","Forest Night","Fowl Play","Fraise Crane","Heat Treated","Hot Shot","Hybrid","Hyper Beast","Jungle","Kami","Midnight Paintover","Monkey Business","Neon Kimono","Nightshade","Nitro","Orange Peel","Retrobution","Scrawl","Scumbria","Silver Quartz","Sky Blue","Triumvirate","Urban Hazard","Violent Daimyo","Withered Vine"],"G3SG1":["Ancient Ritual","Arctic Camo","Azure Zebra","Black Sand","Chronos","Contractor","Demeter","Desert Storm","Digital Mesh","Dream Glade","Flux","Green Apple","Green Cell","High Seas","Hunter","Jungle Dashed","Keeping Tabs","Murky","New Roots","Orange Crash","Orange Kimono","Polar Camo","Red Jasper","Safari Mesh","Scavenger","Stinger","The Executioner","VariCamo","Ventilator","Violet Murano"],"Galil AR":["Acid Dart","Akoben","Amber Fade","Aqua Terrace","Black Sand","Blue Titanium","CAUTION!","Cerberus","Chatterbox","Chromatic Aberration","Cold Fusion","Connexion","Control","Crimson Tsunami","Destroyer","Dusk Ruins","Eco","Firefight","Galigator","Green Apple","Grey Smoke","Hunting Blind","Kami","Metallic Squeezer","NV","O-Ranger","Orange DDPAT","Phoenix Blacklight","Rainbow Spoon","Robin's Egg","Rocket Pop","Sage Spray","Sandstorm","Shattered","Signal","Sky Mandala","Stone Cold","Sugar Rush","Tornado","Tuxedo","Urban Rubble","Vandal","VariCamo","Winter Forest"],"Glock-18":["AXIA","Block-18","Blue Fissure","Brass","Bullet Queen","Bunsen Burner","Candy Apple","Catacombs","Clear Polymer","Coral Bloom","Death Rattle","Dragon Tattoo","Fade","Franklin","Fully Tuned","Gamma Doppler (Emerald)","Gamma Doppler (Phase 1)","Gamma Doppler (Phase 2)","Gamma Doppler (Phase 3)","Gamma Doppler (Phase 4)","Ghost Protocol","Glockingbird","Gold Toof","Green Line","Grinder","Groundwater","High Beam","Ifrit Lattice","Ironwork","Mirror Mosaic","Moonrise","Neo-Noir","Night","Nuclear Garden","Ocean Topo","Off World","Oxide Blaze","Pink DDPAT","Ramese's Reach","Reactor","Red Tire","Royal Legion","Sacrifice","Sand Dune","Shinobu","Snack Attack","Steel Disruption","Synth Leaf","Teal Graf","Trace Lock","Twilight Galaxy","Umbral Rabbit","Vogue","Warhawk","Wasteland Rebel","Water Elemental","Weasel","Winterized","Wraiths"],"M249":["Aztec","Blizzard Marbleized","Bock Blocks","Contrast Spray","Deep Relief","Downtown","Emerald Poison Dart","Gator Mesh","Humidor","Hypnosis","Impact Drill","Jungle","Jungle DDPAT","Magma","Midnight Palm","Nebula Crusader","O.S.I.P.R.","Predator","Sage Camo","Shipping Forecast","Sleet","Spectre","Spectrogram","Submerged","System Lock","Warbird"],"M4A1-S":["Atomic Alloy","Basilisk","Black Lotus","Blood Tiger","Blue Phosphor","Boreal Forest","Briefing","Bright Water","Chantico's Fire","Control Panel","Cyrex","Dark Water","Decimator","Electrum","Emphorosaur-S","Fade","Fatal Glitch","Fizzy POP","Flashback","Glitched Paint","Golden Coil","Guardian","Hot Rod","Hyper Beast","Icarus Fell","Imminent Danger","Knight","Leaded Glass","Liquidation","Master Piece","Mecha Industries","Moss Quartz","Mud-Spec","Night Terror","Nightmare","Nitro","Party Animal","Player Two","Printstream","Rose Hex","Solitude","Stratosphere","Vaporwave","VariCamo","Wash me plz","Welcome to the Jungle"],"M4A4":["Aeolian Dark","Asiimov","Bullet Rain","Buzz Kill","Choppa","Converter","Cyber Security","Dark Blossom","Dark Operative","Daybreak","Desert Storm","Desert-Strike","Desolate Space","Etch Lord","Evil Daimyo","Eye of Horus","Faded Zebra","Falak","Full Throttle","Global Offensive","Griffin","Hellfire","Hellish","Howl","In Living Color","Jungle Tiger","Magnesium","Mainframe","Modern Hunter","Naval Shred Camo","Neo-Noir","Poly Mag","Polysoup","Poseidon","Radiation Hazard","Red DDPAT","Royal Paladin","Sheet Lightning","Spider Lily","Steel Work","Temukau","The Battlestar","The Coalition","The Emperor","Tooth Fairy","Tornado","Turbine","Urban DDPAT","X-Ray","Zirka","Zubastick","龍王 (Dragon King)"],"MAC-10":["Acid Hex","Allure","Aloha","Amber Fade","Arabesque Mosaic","Bronzer","Button Masher","Calf Skin","Candy Apple","Carnivore","Case Hardened","Cat Fight","Classic Crate","Commuter","Copper Borre","Curse","Derailment","Disco Tech","Echoing Sands","Ensnared","Fade","Gold Brick","Graven","Heat","Hot Snakes","Indigo","Lapis Gator","Last Dive","Light Box","Malachite","Monkeyflage","Neon Rider","Nuclear Garden","Oceanic","Palm","Pipe Down","Pipsqueak","Poplar Thicket","Propaganda","Rangeen","Red Filigree","Saibā Oni","Sakkaku","Sienna Damask","Silver","Snow Splash","Stalker","Storm Camo","Strats","Surfwood","Tatter","Tornado","Toybox","Ultraviolet","Urban DDPAT","Video Cam","Whitefish"],"MAG-7":["BI83 Spectrum","Bulldozer","Carbon Fiber","Chainmail","Cinquedea","Cobalt Core","Copper Coated","Copper Oxide","Core Breach","Counter Terrace","Firestarter","Foresight","Hard Water","Hazard","Heat","Heaven Guard","Insomnia","Irradiated Alert","Justice","MAGnitude","Memento","Metallic DDPAT","Monster Call","Navy Sheen","Petroglyph","Popdog","Praetorian","Prism Terrace","Resupply","Rust Coat","SWAG-7","Sand Dune","Seabird","Silver","Sonar","Storm","Wildwood"],"MP5-SD":["Acid Wash","Agent","Autumn Twilly","Bamboo Garden","Co-Processor","Condition Zero","Desert Strike","Dirt Drop","Focus","Gauss","Gold Leaf","Kitbash","Lab Rats","Lime Hex","Liquidation","Necro Jr.","Neon Squeezer","Nitro","Oxide Oasis","Phosphor","Picnic","Savannah Halftone","Snow Splash","Statics"],"MP7":["Abyssal Apparition","Akoben","Amberline","Anodized Navy","Armor Core","Army Recon","Asterion","Astrolabe","Base-2","Bloodsport","Cirrus","Coral Paisley","Fade","Forest DDPAT","Full Stop","Groundwater","Guerrilla","Gunsmoke","Impire","Just Smile","Mischief","Motherboard","Nemesis","Neon Ply","Ocean Foam","Olive Plaid","Orange Peel","Powercore","Prey","Scorched","Short Ochre","Skulls","Smoking Kills","Special Delivery","Sunbaked","Tall Grass","Teal Blossom","Urban Hazard","Vault Heist","Whiteout"],"MP9":["Airlock","Arctic Tri-Tone","Army Sheen","Bee-Tron","Bioleak","Black Sand","Broken Record","Buff Blue","Bulldozer","Capillary","Cobalt Paisley","Dark Age","Dart","Deadly Poison","Dizzy","Dry Season","Dune Asp","Featherweight","Food Chain","Goo","Green Plaid","Hot Rod","Hydra","Hypnotic","Latte Rush","Modest Threat","Mount Fuji","Multi-Terrain","Music Box","Nexus","Old Roots","Orange Peel","Pandora's Box","Pine","Rose Iron","Ruby Poison Dart","Sand Dashed","Sand Scale","Setting Sun","Shredded","Slide","Spy Prototype","Stained Glass","Starlight Protector","Storm","Urban Sovereign","Wild Lily"],"Negev":["Anodized Navy","Army Sheen","Boroque Sand","Bratatat","Bulkhead","CaliCamo","Dazzle","Desert-Strike","Drop Me","Infrastructure","Lionfish","Loudmouth","Man-o'-war","Mjölnir","Nuclear Waste","Palm","Phoenix Stencil","Power Loader","Prototype","Raw Ceramic","Sour Grapes","Terrain","Ultralight","Wall Bang","dev_texture"],"Nova":["Antique","Army Sheen","Baroque Orange","Blaze Orange","Bloomstick","Caged Steel","Candy Apple","Clear Polymer","Currents","Dark Sigil","Exo","Forest Leaves","Ghost Camo","Gila","Graphite","Green Apple","Hyper Beast","Interlock","Koi","Mandrel","Marsh Grass","Modern Hunter","Moon in Libra","Morning Sun","Ocular","Plume","Polar Mesh","Predator","Quick Sand","Rain Station","Ranger","Red Quartz","Rising Skull","Rising Sun","Rust Coat","Sand Dune","Smart Gun","Sobek's Bite","Tempest","Toy Soldier","Turquoise Pour","Walnut","Wild Six","Windblown","Wood Fired","Wurst Hölle","Yorkshire"],"P2000":["Acid Etched","Amber Fade","Chainmail","Coach Class","Coral Halftone","Corticera","Dispatch","Fire Elemental","Gnarled","Granite Marbleized","Grassland","Grassland Leaves","Grip Tape","Handgun","Imperial","Imperial Dragon","Ivory","Lifted Spirits","Marsh","Obsidian","Ocean Foam","Oceanic","Panther Camo","Pathfinder","Pulse","Red FragCam","Red Wing","Royal Baroque","Scorpion","Silver","Space Race","Sure Grip","Turf","Urban Hazard","Wicked Sick","Woodsman"],"P250":["Apep's Curse","Asiimov","Bengal Tiger","Black & Tan","Bone Mask","Boreal Forest","Bullfrog","Cartel","Cassette","Constructivist","Contaminant","Contamination","Copper Oxide","Crimson Kimono","Cyber Shell","Dark Filigree","Digital Architect","Drought","Epicenter","Exchanger","Facets","Facility Draft","Forest Night","Franklin","Gunsmoke","Hive","Inferno","Iron Clad","Kintsugi","Lotus Imprint","Mehndi","Metallic DDPAT","Mint Kimono","Modern Hunter","Muertos","Nevermore","Nuclear Threat","Plum Netting","Re.built","Red Rock","Red Tide","Ripple","Sand Dune","Sedimentary","See Ya Later","Sleet","Small Game","Splash","Steel Disruption","Supernova","Undertow","Valence","Verdigris","Vino Primo","Visions","Whiteout","Wingshot","X-Ray"],"P90":["Aeolian Light","Ancient Earth","Ash Wood","Asiimov","Astral Jörmungandr","Attack Vector","Baroque Red","Blind Spot","Blue Tac","Chopper","Cocoa Rampage","Cold Blooded","Death Grip","Death by Kitty","Deathgaze","Desert DDPAT","Desert Halftone","Desert Warfare","Elite Build","Emerald Dragon","Facility Negative","Fallout Warning","Freight","Glacier Mesh","Grim","Leather","Module","Mustard Gas","Neoqueen","Nostalgia","Off World","Randy Rush","Reef Grief","Run and Hide","Sand Spray","ScaraB Rush","Schematic","Scorched","Shallow Grave","Shapewood","Storm","Straight Dimes","Sunset Lily","Teardown","Tiger Pit","Traction","Trigon","Vent Rush","Verdant Growth","Virus","Wash me","Wave Breaker"],"PP-Bizon":["Anolis","Antique","Bamboo Print","Bizoom","Blue Streak","Brass","Breaker Box","Candy Apple","Carbon Fiber","Chemical Green","Cobalt Halftone","Cold Cell","Death Rattle","Embargo","Facility Sketch","Forest Leaves","Fuel Rod","Harvester","High Roller","Irradiated Alert","Judgement of Anubis","Jungle Slipstream","Lumen","Modern Hunter","Night Ops","Night Riot","Osiris","Photic Zone","RMX","Runic","Rust Coat","Sand Dashed","Seabird","Space Cat","Thermal Currents","Traitor","Urban Dashed","Water Sigil","Wood Block Camo"],"R8 Revolver":["Amber Fade","Banana Cannon","Blaze","Bone Forged","Bone Mask","Canal Spray","Cobalt Grip","Crazy 8","Crimson Web","Dark Chamber","Desert Brush","Fade","Grip","Inlay","Junk Yard","Leafhopper","Llama Cannon","Mauve Aside","Memento","Monarch","Night","Nitro","Phoenix Marker","Reboot","Skull Crusher","Survivalist","Tango"],"SCAR-20":["Arctic Camo Panels","Army Sheen","Assault","Bloodsport","Blueprint","Brass","Caged","Carbon Fiber","Cardiac","Contractor","Crimson Web","Cyrex","Emerald","Enforcer","Fragments","Green Marine","Grotto","Jungle Slipstream","Magna Carta","Outbreak","Palm","Poultrygeist","Powercore","Sand Mesh","Short Ochre","Sirocco Script","Splash Jam","Stone Mosaico","Storm","Torn","Trail Blazer","Wild Berry","Zinc"],"SG 553":["Aerial","Aloha","Anodized Navy","Army Sheen","Atlas","Barricade","Basket Halftone","Berry Gel Coat","Bleached","Bulldozer","Candy Apple","Colony IV","Cyberforce","Cyrex","Damascus Steel","Danger Close","Darkwing","Desert Blossom","Dragon Tech","Fallout Warning","Gator Mesh","Hazard Pay","Heavy Metal","Hypnotic","Integrale","Lush Ruins","Night Camo","Ol' Rusty","Phantom","Pulse","Safari Print","Tiger Moth","Tornado","Traveler","Triarch","Ultraviolet","Wave Spray","Waves Perforated"],"SSG 08":["Abyss","Acid Fade","Azure Glyph","Big Iron","Blood in the Water","Bloodshot","Blue Spruce","Blush Pour","Calligrafaux","Carbon Fiber","Dark Water","Death Strike","Death's Head","Detour","Dezastre","Dragonfire","Fever Dream","Ghost Crusader","Green Ceramic","Grey Smoke","Halftone Whorl","Hand Brake","Jungle Dashed","Lichen Dashed","Mainframe 001","Mayan Dreams","Memorial","Necropos","Orange Filigree","Parallax","Prey","Rapid Transit","Red Stone","Sand Dune","Sans Comic","Sea Calico","Slashed","Spring Twilly","Threat Detected","Tiger Tear","Tropical Storm","Turbo Peek","Zeno"],"Sawed-Off":["Amber Fade","Analog Input","Apocalypto","Bamboo Shadow","Black Sand","Brake Light","Clay Ambush","Copper","Crimson Batik","Devourer","First Class","Forest DDPAT","Fubar","Full Stop","Fusion","Highwayman","Irradiated Alert","Jungle Thicket","Kiss♥Love","Limelight","Lunar Wyrm","Morris","Mosaico","Orange DDPAT","Origami","Parched","Runoff","Rust Coat","Sage Spray","Serenity","Snake Camo","Spirit Board","The Kraken","Wasteland Princess","Yorick","Zander"],"Tec-9":["Army Mesh","Avalanche","Bamboo Forest","Bamboozle","Banana Leaf","Blast From the Past","Blue Blast","Blue Titanium","Brass","Brother","Citric Acid","Cracked Opal","Cut Out","Decimator","Flash Out","Fubar","Fuel Injector","Garter-9","Groundwater","Hades","Ice Cap","Isaac","Jambiya","Mummy's Rot","Nuclear Threat","Orange Murano","Ossified","Perimeter","Phoenix Chalk","Raw Ceramic","Re-Entry","Rebel","Red Quartz","Remote Control","Rust Leaf","Safety Net","Sandstorm","Slag","Snek-9","Sultan","Terrace","Tiger Stencil","Titanium Bit","Tornado","Toxic","Urban DDPAT","VariCamo","Whiteout"],"UMP-45":["Arctic Wolf","Blaze","Bone Pile","Briefing","Caramel","Carbon Fiber","Continuum","Corporal","Crime Scene","Crimson Foil","Day Lily","Delusion","Exposure","Facility Dark","Fade","Fallout Warning","Fragment","Full Stop","Gold Bismuth","Grand Prix","Green Swirl","Gunsmoke","Houndstooth","Indigo","K.O. Factory","Labyrinth","Late Night Transit","Mechanism","Metal Flowers","Minotaur's Labyrinth","Momentum","Moonrise","Motorized","Mudder","Neo-Noir","Oscillator","Plastique","Primal Saber","Riot","Roadblock","Scaffold","Scorched","Urban DDPAT","Warm Blooded","Wild Child"],"USP-S":["27","Alpine Camo","Ancient Visions","Black Lotus","Bleeding Edge","Blood Tiger","Blueprint","Business Class","Caiman","Check Engine","Cortex","Cyrex","Dark Water","Desert Tactical","Flashback","Forest Leaves","Guardian","Jawbreaker","Kill Confirmed","Lead Conduit","Monster Mashup","Neo-Noir","Night Ops","Orange Anolis","Orion","Overgrowth","PC-GRN","Para Green","Pathfinder","Printstream","Purple DDPAT","Road Rash","Royal Blue","Royal Guard","Serum","Silent Shot","Sleeping Potion","Spiral Glitch","Stainless","Target Acquired","The Traitor","Ticket to Hell","Torque","Tropical Breeze","Whiteout"],"XM1014":["Ancient Lore","Banana Leaf","Black Site","Black Tie","Blaze Orange","Blue Spruce","Blue Steel","Blue Tire","Bone Machine","CaliCamo","Canvas Cloud","Charter","Copperflage","Elegant Vines","Entombed","Fallout Warning","Frost Borre","Grassland","Gum Wall Camo","Halftone Shift","Heaven Guard","Hieroglyph","Incinegator","Irezumi","Jungle","Mockingbird","Monster Melt","Oxide Blaze","Quicksilver","Red Leather","Red Python","Run Run Run","Scumbria","Seasons","Slipstream","Solitude","Teclu Burner","Tranquility","Urban Perforated","VariCamo Blue","Watchdog","XOXO","XoooM","Ziggy","Zombie Offensive"]};
+  const IDX2 = {};
+  { let i = 0; for (const [k, arr] of Object.entries(SPR2_K)) for (const s of arr) IDX2[k + '|' + s] = i++; }
+  function paintImg(el, f, w, arma) {
+    const SP = arma ? SPR2 : SPR;
+    const M = arma ? IDX2 : IDX;
+    let i = f ? M[f.faca + '|' + f.skin] : undefined;
+    // Doppler sem fase conhecida: usa a foto da primeira fase daquele modelo
+    if (i == null && f) { const pre = f.faca + '|' + f.skin + ' ('; const k = Object.keys(M).find((x) => x.startsWith(pre)); if (k) i = M[k]; }
+    const h = Math.round(w * SP.H / SP.W);
+    el.style.width = w + 'px'; el.style.height = h + 'px';
+    if (i == null) { el.style.backgroundImage = 'none'; el.removeAttribute('role'); el.removeAttribute('aria-label'); el.setAttribute('aria-hidden', 'true'); return el; }
+    el.setAttribute('role', 'img'); el.setAttribute('aria-label', f.nome); el.removeAttribute('aria-hidden');
+    el.style.backgroundImage = 'url(' + SP.url + ')';
+    el.style.backgroundSize = (SP.C * w) + 'px ' + (SP.R * h) + 'px';
+    el.style.backgroundPosition = (-(i % SP.C) * w) + 'px ' + (-Math.floor(i / SP.C) * h) + 'px';
+    return el;
+  }
+  function nameCell(f, w, arma) {
+    const td = document.createElement('td'); td.className = 'fk-name';
+    const wrap = document.createElement('div'); wrap.className = 'fk-nm';
+    const im = document.createElement('span'); im.className = 'fk-img'; paintImg(im, f, w, arma);
+    const t = document.createElement('span'); t.textContent = f.nome;
+    wrap.append(im, t); td.appendChild(wrap); return td;
+  }
+
+  dash.calc('resumo', {
+    title: 'Resumo das facas',
+    description: 'Contagens e medianas a partir da lista de facas comparadas.',
+    inputs: ['facas'],
+    fn: (facas) => {
+      return [{
+        n: facas.length,
+        mediana_vs_steam: mediana(facas.filter((f) => !steamDuvida(f)).map(VS)),
+        mediana_dash_vs_melhor: mediana(facas.map((f) => f.dash_vs_melhor_pct)),
+        fora_dash: facas.filter((f) => f.fora_dash).length,
+        valorizando: facas.filter((f) => f.tendencia === 'Valorizando').length,
+        total_anuncios: facas.length ? facas[0].total_anuncios_dash : null,
+        facas_nesha: facas.length ? facas[0].facas_nesha : null,
+        itens_unicos: facas.length ? facas[0].itens_unicos_dash : null,
+        dolar: facas.length ? facas[0].dolar : null,
+        atualizado_em: facas.length ? facas[0].atualizado_em : null,
+        dash_at: facas.length ? facas[0].dash_at : null
+      }];
+    }
+  });
+
+  function kpi(name, field, fmt, goodIfNeg) {
+    dash.draw(name, (el) => {
+      const r = dash.data('resumo');
+      if (r.status !== 'ok' || !r.data || !r.data.length) { el.textContent = '—'; if (r.status !== 'loading') el.classList.remove('dash-skeleton'); return; }
+      el.classList.remove('dash-skeleton');
+      const v = r.data[0][field];
+      el.textContent = v == null ? '—' : fmt(v);
+      if (goodIfNeg != null) el.style.color = v <= 0 ? 'var(--color-ok)' : 'var(--color-bad)';
+    });
+  }
+  const int = (v) => String(v);
+  kpi('kpi-n', 'n', int);
+  kpi('kpi-normal', 'mediana_vs_steam', MENOS);
+  kpi('kpi-normal-pct', 'mediana_vs_steam', PCT);
+  kpi('kpi-mediana', 'mediana_vs_steam', PCT, true);
+  kpi('kpi-valorizando', 'valorizando', int);
+  dash.draw('kpi-fora-card', (el) => {
+    const r = dash.data('resumo');
+    if (r.status !== 'ok' || !r.data || !r.data.length) { el.textContent = '—'; if (r.status !== 'loading') el.classList.remove('dash-skeleton'); return; }
+    el.classList.remove('dash-skeleton');
+    el.textContent = r.data[0].fora_dash + ' de ' + r.data[0].n;
+  });
+  kpi('kpi-steam', 'mediana_dash_vs_melhor', PCT);
+  kpi('kpi-fora', 'fora_dash', int);
+  const INT = (v) => v.toLocaleString('pt-BR');
+  kpi('kpi-total', 'total_anuncios', INT);
+  kpi('kpi-unicos', 'itens_unicos', INT);
+  kpi('kpi-nesha', 'facas_nesha', INT);
+  kpi('kpi-dolar', 'dolar', (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  dash.draw('kpi-dash', (el) => {
+    const r = dash.data('resumo');
+    if (r.status !== 'ok' || !r.data || !r.data.length) { el.textContent = '—'; return; }
+    const v = r.data[0].dash_at;
+    el.textContent = v ? new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'sem dados recentes';
+  });
+  kpi('kpi-data', 'atualizado_em', (v) => new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
+
+  dash.calc('negocios', {
+    title: 'Melhores negócios em qualquer site',
+    description: 'As 20 facas cuja oferta mais barata (DashSkins, NeshaStore ou fora com IOF) fica mais abaixo do preço da Steam.',
+    inputs: ['facas'],
+    fn: (facas) => facas
+      .filter((f) => f.destaque_ok && VS(f) != null)
+      .sort((a, b) => VS(a) - VS(b))
+      .slice(0, 20)
+      .map((f, i) => ({ pos: i + 1, id: f.id, nome: f.nome, faca: f.faca, skin: f.skin, desgaste: f.desgaste, melhor_onde: f.melhor_onde, melhor_brl: f.melhor_brl, vs_steam_pct: VS(f), dash_brl: f.dash_brl, economia_brl: f.economia_brl, var_30d: f.var_30d, var_1y: f.var_1y, vendas_csfloat: f.vendas_csfloat, melhor_link: f.melhor_link, steam_brl: f.steam_brl, sinal: f.sinal }))
+  });
+  function dest(name, field, fmt, color) {
+    dash.draw(name, (el) => {
+      const r = dash.data('negocios');
+      if (r.status !== 'ok' || !r.data || !r.data.length) { el.textContent = '—'; if (r.status !== 'loading') el.classList.remove('dash-skeleton'); return; }
+      el.classList.remove('dash-skeleton');
+      const v = r.data[0][field];
+      el.textContent = v == null ? '—' : fmt(v);
+      if (color) el.style.color = color(v);
+    });
+  }
+  const txt = (v) => String(v);
+  const signColor = (v) => v > 0 ? 'var(--color-ok)' : v < 0 ? 'var(--color-bad)' : '';
+  dest('dest-nome', 'nome', txt);
+  dest('dest-desgaste', 'desgaste', txt);
+  dest('dest-onde', 'melhor_onde', txt);
+  dest('dest-preco', 'melhor_brl', (v) => BRL.format(v));
+  dest('dest-steam', 'steam_brl', (v) => BRL.format(v));
+  dest('dest-vs', 'vs_steam_pct', PCT, (v) => v <= 0 ? 'var(--color-ok)' : 'var(--color-bad)');
+  dest('dest-dash', 'dash_brl', (v) => BRL.format(v));
+  dest('dest-30d', 'var_30d', PCT, signColor);
+  dest('dest-1y', 'var_1y', PCT, signColor);
+  dash.draw('dest-img', (el) => {
+    const r = dash.data('negocios'); const f = r.status === 'ok' && r.data && r.data[0];
+    paintImg(el, f || null, 192);
+  });
+  dash.draw('dest-link', (a) => {
+    const r = dash.data('negocios'); const f = r.status === 'ok' && r.data && r.data[0];
+    const href = f ? safe(f.melhor_link) : null;
+    if (!href) { a.textContent = '—'; a.removeAttribute('href'); return; }
+    a.href = href; a.textContent = 'Ver na ' + f.melhor_onde + ' →';
+  });
+  dash.draw('top5', (tb) => {
+    const r = dash.data('negocios');
+    const msg = (t) => { const tr = document.createElement('tr'); const td = cell(t); td.colSpan = 10; tr.appendChild(td); tb.replaceChildren(tr); };
+    if (r.status === 'loading') return msg('Carregando…');
+    if (r.status !== 'ok' || !r.data) return msg(r.status === 'error' ? 'Não foi possível carregar as facas.' : '—');
+    if (!r.data.length) return msg('Nenhuma faca com vendas suficientes para comparar.');
+    tb.replaceChildren(...r.data.map((f) => {
+      const tr = document.createElement('tr'); tr.dataset.key = f.id;
+      tr.appendChild(cell(String(f.pos), 'fk-num'));
+      tr.appendChild(nameCell(f, 64));
+      tr.appendChild(cell(f.desgaste));
+      tr.appendChild(cell(f.melhor_onde));
+      tr.appendChild(cell(BRL.format(f.melhor_brl), 'fk-num'));
+      tr.appendChild(cell(f.steam_brl != null ? BRL.format(f.steam_brl) : '—', 'fk-num'));
+      tr.appendChild(vsCell(f));
+      tr.appendChild(cell(f.dash_brl != null ? BRL.format(f.dash_brl) : '—', 'fk-num'));
+      tr.appendChild(signed(f.var_30d, PCT));
+      const lk = document.createElement('td'); lk.className = 'fk-links'; const href = safe(f.melhor_link);
+      if (href) { const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ver'; lk.appendChild(a); }
+      tr.appendChild(lk);
+      return tr;
+    }));
+  });
+
+  function tipLines(f) {
+    return [
+      ['Mais barata em', f.melhor_onde + ' · ' + BRL.format(f.melhor_brl)],
+      ['DashSkins', BRL.format(f.dash_brl)],
+      ['Steam', f.steam_brl != null ? BRL.format(f.steam_brl) : '—'],
+      ['vs Steam', PCT(VS(f))],
+      ['30 dias / 1 ano', PCT(f.var_30d) + ' / ' + PCT(f.var_1y)]
+    ];
+  }
+  function showTip(tip, el, f, x, y) {
+    const strong = document.createElement('strong');
+    strong.textContent = f.nome + (f.desgaste !== 'Vanilla' ? ' (' + f.desgaste + ')' : '');
+    tip.replaceChildren(strong, ...tipLines(f).map(([k, v]) => { const s = document.createElement('span'); s.textContent = k + ': ' + v; return s; }));
+    tip.hidden = false;
+    const w = el.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = x + 12; if (left + tw > w) left = Math.max(0, x - tw - 12);
+    let top = y - th - 8; if (top < 0) top = y + 14;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+
+  dash.draw('barras', (el) => {
+    const d = dash.data('facas');
+    if (d.status !== 'ok') {
+      if (d.status !== 'loading') { el.classList.remove('dash-skeleton'); el.textContent = d.status === 'error' ? 'Não foi possível carregar as facas.' : '—'; }
+      return;
+    }
+    el.classList.remove('dash-skeleton');
+    el.replaceChildren();
+    const rows = d.data.filter((f) => !steamDuvida(f) && VS(f) != null).sort((a, b) => VS(a) - VS(b));
+    const med = mediana(rows.map(VS)), color = corVs(med);
+    const W = Math.max(280, el.clientWidth || 600), rowH = 20, top = 22;
+    const svg = d3.select(el).append('svg').attr('width', W).attr('role', 'img')
+      .attr('aria-label', 'Barras com quanto o menor preço de cada faca está abaixo do preço da Steam');
+    const maxLabel = W * 0.5;
+    const meas = svg.append('g');
+    const labels = rows.map((f) => {
+      let s = short(f).trim();
+      const t = meas.append('text').attr('class', 'fk-lbl').text(s);
+      while (t.node().getComputedTextLength() > maxLabel && s.length > 8) { s = s.slice(0, -2); t.text(s + '…'); }
+      return { text: t.text(), w: t.node().getComputedTextLength() };
+    });
+    meas.remove();
+    const left = Math.min(maxLabel, d3.max(labels, (l) => l.w) || 0) + 10, right = 48;
+    const H = top + rows.length * rowH + 4;
+    svg.attr('height', H);
+    const x = d3.scaleLinear()
+      .domain([Math.min(-10, d3.min(rows, VS)), Math.max(0, d3.max(rows, VS))]).nice()
+      .range([left, W - right]);
+    const ax = svg.append('g').attr('class', 'fk-axis').attr('transform', 'translate(0,' + (top - 6) + ')')
+      .call(d3.axisTop(x).ticks(Math.max(2, Math.floor((W - left - right) / 70))).tickFormat((v) => v + '%').tickSizeOuter(0));
+    ax.select('.domain').remove();
+    svg.append('g').attr('class', 'fk-grid').selectAll('line').data(x.ticks(Math.max(2, Math.floor((W - left - right) / 70))))
+      .join('line').attr('x1', x).attr('x2', x).attr('y1', top - 4).attr('y2', H);
+    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', top - 4).attr('y2', H).style('stroke', 'var(--cds-chart-reference)');
+    if (med != null) svg.append('line').attr('x1', x(med)).attr('x2', x(med)).attr('y1', top - 4).attr('y2', H).style('stroke', 'var(--color-fg-muted)').style('stroke-dasharray', '4 3');
+    const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (f, i) => 'translate(0,' + (top + i * rowH) + ')');
+    g.append('text').attr('class', 'fk-lbl').attr('x', left - 8).attr('y', rowH / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((f, i) => labels[i].text);
+    g.append('rect').attr('x', (f) => Math.min(x(0), x(VS(f)))).attr('y', 3).attr('height', rowH - 6)
+      .attr('width', (f) => Math.max(1, Math.abs(x(VS(f)) - x(0)))).attr('rx', 2).style('fill', color);
+    g.append('text').attr('class', 'fk-val').attr('x', (f) => Math.max(x(0), x(VS(f))) + 4).attr('y', rowH / 2).attr('dy', '0.35em').text((f) => PCT(VS(f)));
+    const tip = document.createElement('div'); tip.className = 'fk-tip'; tip.hidden = true; el.appendChild(tip);
+    g.append('rect').attr('x', 0).attr('width', W).attr('height', rowH).style('fill', 'transparent')
+      .on('pointerenter pointermove pointerdown', (ev, f) => { const [px, py] = d3.pointer(ev, el); showTip(tip, el, f, px, py); })
+      .on('pointerleave', () => { tip.hidden = true; });
+  });
+
+  dash.draw('dispersao', (el) => {
+    const d = dash.data('facas');
+    if (d.status !== 'ok') {
+      if (d.status !== 'loading') { el.classList.remove('dash-skeleton'); el.textContent = d.status === 'error' ? 'Não foi possível carregar as facas.' : '—'; }
+      return;
+    }
+    el.classList.remove('dash-skeleton');
+    el.replaceChildren();
+    const rows = d.data.filter((f) => !steamDuvida(f) && VS(f) != null && f.var_30d != null);
+    const color = corVs(mediana(rows.map(VS)));
+    const W = Math.max(280, el.clientWidth || 600), H = 340, m = { t: 16, r: 14, b: 40, l: 46 };
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', 'Pontos com o menor preço de cada faca em relação à Steam no eixo horizontal e a variação de 30 dias no eixo vertical');
+    const xv = d3.extent(rows, VS), yv = d3.extent(rows, (f) => f.var_30d);
+    const x = d3.scaleLinear().domain([Math.min(-10, xv[0]), Math.max(0, xv[1])]).nice().range([m.l, W - m.r]);
+    const ylim = Math.max(10, Math.abs(yv[0]), Math.abs(yv[1]));
+    const y = d3.scaleLinear().domain([-ylim, ylim]).nice().range([H - m.b, m.t]);
+    const nx = Math.max(2, Math.floor((W - m.l - m.r) / 70));
+    svg.append('g').attr('class', 'fk-axis').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).ticks(nx).tickFormat((v) => v + '%').tickSizeOuter(0));
+    svg.append('g').attr('class', 'fk-axis').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(6).tickFormat((v) => v + '%').tickSizeOuter(0));
+    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)');
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)');
+    svg.append('text').attr('class', 'fk-quad').attr('x', m.l + 6).attr('y', m.t + 10).text('Barata e valorizando');
+    svg.append('text').attr('class', 'fk-quad').attr('x', W - m.r - 4).attr('y', H - m.b - 8).attr('text-anchor', 'end').text('Menos barata e caindo');
+    svg.append('text').attr('class', 'fk-quad').attr('x', (m.l + W - m.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle').text('Menor preço vs. Steam →');
+    const tip = document.createElement('div'); tip.className = 'fk-tip'; tip.hidden = true; el.appendChild(tip);
+    svg.append('g').selectAll('circle').data(rows).join('circle')
+      .attr('cx', (f) => x(VS(f))).attr('cy', (f) => y(f.var_30d)).attr('r', 6)
+      .style('fill', color).style('fill-opacity', 0.85).style('stroke', 'var(--color-bg)').style('stroke-width', 1.5)
+      .on('pointerenter pointermove pointerdown', (ev, f) => { const [px, py] = d3.pointer(ev, el); showTip(tip, el, f, px, py); })
+      .on('pointerleave', () => { tip.hidden = true; });
+  });
+
+  function cell(text, cls) { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text; return td; }
+  function signed(v, fmt) { const td = cell(v == null ? '—' : fmt(v), 'fk-num'); if (v > 0) td.classList.add('fk-pos'); else if (v < 0) td.classList.add('fk-neg'); return td; }
+
+  // Preço de cada loja, com a mais barata em negrito.
+  const LOJAS = [['DashSkins', 'dash_brl'], ['NeshaStore', 'nesha_brl'], ['CSFloat', 'csf_brl'], ['Waxpeer', 'wax_brl'], ['Market CSGO', 'tm_brl']];
+  function lojaCells(tr, f, fmt) {
+    for (const [loja, campo] of LOJAS) {
+      const v = f[campo], td = cell(v != null ? fmt(v) : '—', 'fk-num');
+      if (loja === f.melhor_onde && v != null) td.classList.add('fk-best');
+      if (loja === 'NeshaStore' && v != null && f.nesha_obs) td.title = f.nesha_obs;
+      if ((loja === 'Waxpeer' || loja === 'Market CSGO' || loja === 'CSFloat') && v != null) td.title = 'Com 6% de IOF e taxas' + (loja === 'CSFloat' && f.csf_float != null ? ' · float ' + f.csf_float.toLocaleString('pt-BR', { minimumFractionDigits: 3 }) : '');
+      tr.appendChild(td);
+    }
+  }
+  function vsCell(f) { const v = VS(f); const td = cell(PCT(v), 'fk-num'); if (v != null) td.classList.add(v <= 0 ? 'fk-pos' : 'fk-neg'); return td; }
+  function pillCell(f) {
+    const st = document.createElement('td'); const pill = document.createElement('span');
+    pill.className = 'fk-pill ' + ({ 'Boa compra': 'good', 'No preço': 'mid', 'Caro': 'bad' }[f.sinal] || 'unk'); pill.textContent = f.sinal; st.appendChild(pill); return st;
+  }
+  function linksCell(f) {
+    const lk = document.createElement('td'); lk.className = 'fk-links';
+    [['DashSkins', f.link_dash], ['Nesha', f.nesha_brl != null ? f.link_nesha : null], ['CSFloat', f.csf_brl != null ? f.link_csf : null], ['Waxpeer', f.wax_brl != null ? f.link_wax : null], ['Market CSGO', f.tm_brl != null ? f.link_tm : null], ['Steam', f.link_steam]].forEach(([t, u]) => {
+      const href = safe(u); if (!href) return;
+      const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t; lk.appendChild(a);
+    });
+    return lk;
+  }
+  const ORD = { steam: (f) => VS(f) ?? 1e9, var_1y: (f) => -(f.var_1y ?? -1e9), var_30d: (f) => -(f.var_30d ?? -1e9), barata: (f) => f.melhor_brl, cara: (f) => -f.melhor_brl };
+
+  dash.draw('linhas', (tb) => {
+    const d = dash.data('facas');
+    const msg = (t) => { const tr = document.createElement('tr'); const td = cell(t); td.colSpan = 15; tr.appendChild(td); tb.replaceChildren(tr); };
+    if (d.status === 'loading') return msg('Carregando…');
+    if (d.status !== 'ok') return msg(d.status === 'error' ? 'Não foi possível carregar as facas.' : '—');
+    const ft = (document.querySelector('#f-tend') || {}).value || '';
+    const fo = (document.querySelector('#f-onde') || {}).value || '';
+    const key = ORD[(document.querySelector('#f-ord') || {}).value || 'steam'] || ORD.steam;
+    let rows = d.data.filter((f) => (!ft || f.tendencia === ft) && (!fo || f.melhor_onde === fo));
+    rows = rows.slice().sort((a, b) => steamDuvida(a) - steamDuvida(b) || key(a) - key(b));
+    if (!rows.length) return msg('Nenhuma faca com esses filtros.');
+    tb.replaceChildren(...rows.map((f) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = f.id;
+      tr.appendChild(nameCell(f, 64));
+      tr.appendChild(cell(f.desgaste + (f.float != null ? ' · ' + f.float.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '')));
+      const onde = cell(f.melhor_onde || '—'); onde.className = 'fk-best'; tr.appendChild(onde);
+      tr.appendChild(cell(BRL.format(f.melhor_brl), 'fk-num'));
+      tr.appendChild(cell(f.steam_brl != null ? BRL.format(f.steam_brl) : '—', 'fk-num'));
+      tr.appendChild(vsCell(f));
+      lojaCells(tr, f, (v) => BRL.format(v));
+      tr.appendChild(signed(f.var_30d, PCT));
+      tr.appendChild(signed(f.var_1y, PCT));
+      tr.appendChild(cell(AVISO(f) || '—', 'fk-warn'));
+      tr.appendChild(linksCell(f));
+      return tr;
+    }));
+  });
+
+  document.querySelectorAll('#f-tend, #f-onde, #f-ord').forEach((s) => s.addEventListener('change', () => dash.draw('linhas')));
+
+  // ---------- Abas Facas / Armas ----------
+  function mostrar(qual) {
+    for (const g of ['facas', 'armas']) {
+      const on = g === qual, painel = document.getElementById('grupo-' + g), aba = document.getElementById('tab-' + g);
+      if (painel) painel.hidden = !on;
+      if (aba) aba.setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    if (qual === 'facas') { dash.draw('barras'); dash.draw('dispersao'); }
+  }
+  for (const g of ['facas', 'armas']) { const b = document.getElementById('tab-' + g); if (b) b.addEventListener('click', () => mostrar(g)); }
+  const hashAtual = () => { try { return (globalThis.location && globalThis.location.hash) || ''; } catch (e) { return ''; } };
+  if (hashAtual() === '#armas') mostrar('armas');
+  try { globalThis.addEventListener && globalThis.addEventListener('hashchange', () => { const h = hashAtual(); if (h === '#armas') mostrar('armas'); else if (h === '#destaque' || h === '#facas') mostrar('facas'); }); } catch (e) {}
+
+  // ---------- Armas ----------
+  dash.calc('armas_resumo', {
+    title: 'Resumo das armas',
+    description: 'Contagens a partir da lista de armas comparadas.',
+    inputs: ['armas'],
+    fn: (rows) => {
+      return [{
+        n: rows.length,
+        mediana_vs_steam: mediana(rows.filter((f) => !steamDuvida(f)).map(VS)),
+        fora_dash: rows.filter((f) => f.fora_dash).length,
+        total_anuncios: rows.length ? rows[0].total_anuncios_dash : null,
+        itens_unicos: rows.length ? rows[0].itens_unicos_dash : null,
+        nesha: rows.length ? rows[0].facas_nesha : null,
+        atualizado_em: rows.length ? rows[0].atualizado_em : null
+      }];
+    }
+  });
+  function akpi(name, field, fmt) {
+    dash.draw(name, (el) => {
+      const r = dash.data('armas_resumo');
+      if (r.status !== 'ok' || !r.data || !r.data.length) { el.textContent = '—'; if (r.status !== 'loading') el.classList.remove('dash-skeleton'); return; }
+      el.classList.remove('dash-skeleton');
+      const v = r.data[0][field];
+      el.textContent = v == null ? '—' : fmt ? fmt(v) : v.toLocaleString('pt-BR');
+    });
+  }
+  akpi('a-kpi-total', 'total_anuncios'); akpi('a-kpi-unicos', 'itens_unicos'); akpi('a-kpi-nesha', 'nesha');
+  akpi('a-kpi-n', 'n'); akpi('a-kpi-fora', 'fora_dash'); akpi('a-kpi-normal', 'mediana_vs_steam', MENOS); akpi('a-kpi-normal-pct', 'mediana_vs_steam', PCT);
+  const faixaTxt = (lo, hi) => (lo != null ? BRL.format(lo) : 'sem mínimo') + ' a ' + (hi != null ? BRL.format(hi) : 'sem máximo');
+  dash.draw('a-faixas', (el) => {
+    const d = dash.data('armas');
+    if (d.status !== 'ok' || !d.data) { el.textContent = '—'; return; }
+    const seen = new Map();
+    for (const f of d.data) if (!seen.has(f.arma)) seen.set(f.arma, faixaTxt(f.faixa_min, f.faixa_max));
+    el.textContent = [...seen].map(([w, t]) => w + ' (' + t + ')').join(', ') || '—';
+  });
+  dash.calc('armas_negocios', {
+    title: 'Melhores armas em qualquer site',
+    description: 'As 20 armas cuja oferta mais barata em qualquer loja fica mais abaixo do preço da Steam.',
+    inputs: ['armas'],
+    fn: (rows) => rows
+      .filter((f) => f.destaque_ok && VS(f) != null)
+      .sort((a, b) => VS(a) - VS(b))
+      .slice(0, 20)
+      .map((f, i) => ({ pos: i + 1, id: f.id, nome: f.nome, faca: f.faca, skin: f.skin, desgaste: f.desgaste, melhor_onde: f.melhor_onde, melhor_brl: f.melhor_brl, vs_steam_pct: VS(f), dash_brl: f.dash_brl, economia_brl: f.economia_brl, var_30d: f.var_30d, var_1y: f.var_1y, vendas_csfloat: f.vendas_csfloat, melhor_link: f.melhor_link, steam_brl: f.steam_brl, sinal: f.sinal, avisos: AVISO(f) }))
+  });
+  function adest(name, field, fmt, color) {
+    dash.draw(name, (el) => {
+      const r = dash.data('armas_negocios');
+      if (r.status !== 'ok' || !r.data || !r.data.length) { el.textContent = '—'; if (r.status !== 'loading') el.classList.remove('dash-skeleton'); return; }
+      el.classList.remove('dash-skeleton');
+      const v = r.data[0][field];
+      el.textContent = v == null ? '—' : fmt(v);
+      if (color) el.style.color = color(v);
+    });
+  }
+  adest('a-dest-nome', 'nome', txt);
+  adest('a-dest-desgaste', 'desgaste', txt);
+  adest('a-dest-onde', 'melhor_onde', txt);
+  adest('a-dest-preco', 'melhor_brl', (v) => BRL2.format(v));
+  adest('a-dest-steam', 'steam_brl', (v) => BRL2.format(v));
+  adest('a-dest-vs', 'vs_steam_pct', PCT, (v) => v <= 0 ? 'var(--color-ok)' : 'var(--color-bad)');
+  adest('a-dest-dash', 'dash_brl', (v) => BRL2.format(v));
+  adest('a-dest-30d', 'var_30d', PCT, signColor);
+  adest('a-dest-1y', 'var_1y', PCT, signColor);
+  dash.draw('a-dest-aviso', (el) => {
+    const r = dash.data('armas_negocios'); const f = r.status === 'ok' && r.data && r.data[0];
+    el.textContent = f && f.avisos ? 'Atenção: ' + f.avisos + '.' : '';
+  });
+  dash.draw('a-dest-img', (el) => {
+    const r = dash.data('armas_negocios'); const f = r.status === 'ok' && r.data && r.data[0];
+    paintImg(el, f || null, 192, true);
+  });
+  dash.draw('a-dest-link', (a) => {
+    const r = dash.data('armas_negocios'); const f = r.status === 'ok' && r.data && r.data[0];
+    const href = f ? safe(f.melhor_link) : null;
+    if (!href) { a.textContent = '—'; a.removeAttribute('href'); return; }
+    a.href = href; a.textContent = 'Ver na ' + f.melhor_onde + ' →';
+  });
+  dash.draw('a-top5', (tb) => {
+    const r = dash.data('armas_negocios');
+    const msg = (t) => { const tr = document.createElement('tr'); const td = cell(t); td.colSpan = 10; tr.appendChild(td); tb.replaceChildren(tr); };
+    if (r.status === 'loading') return msg('Carregando…');
+    if (r.status !== 'ok' || !r.data) return msg(r.status === 'error' ? 'Não foi possível carregar as armas.' : '—');
+    if (!r.data.length) return msg('Nenhuma arma com vendas suficientes para comparar.');
+    tb.replaceChildren(...r.data.map((f) => {
+      const tr = document.createElement('tr'); tr.dataset.key = f.id;
+      tr.appendChild(cell(String(f.pos), 'fk-num'));
+      tr.appendChild(nameCell(f, 64, true));
+      tr.appendChild(cell(f.desgaste));
+      tr.appendChild(cell(f.melhor_onde));
+      tr.appendChild(cell(BRL2.format(f.melhor_brl), 'fk-num'));
+      tr.appendChild(cell(f.steam_brl != null ? BRL2.format(f.steam_brl) : '—', 'fk-num'));
+      tr.appendChild(vsCell(f));
+      tr.appendChild(cell(f.dash_brl != null ? BRL2.format(f.dash_brl) : '—', 'fk-num'));
+      tr.appendChild(signed(f.var_30d, PCT));
+      const lk = document.createElement('td'); lk.className = 'fk-links'; const href = safe(f.melhor_link);
+      if (href) { const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ver'; lk.appendChild(a); }
+      tr.appendChild(lk);
+      return tr;
+    }));
+  });
+  dash.draw('a-linhas', (tb) => {
+    const d = dash.data('armas');
+    const msg = (t) => { const tr = document.createElement('tr'); const td = cell(t); td.colSpan = 15; tr.appendChild(td); tb.replaceChildren(tr); };
+    if (d.status === 'loading') return msg('Carregando…');
+    if (d.status !== 'ok') return msg(d.status === 'error' ? 'Não foi possível carregar as armas.' : '—');
+    const sel = document.querySelector('#f-arma');
+    if (sel && sel.options.length <= 1) {
+      for (const w of [...new Set(d.data.map((f) => f.arma))].sort()) { const o = document.createElement('option'); o.value = w; o.textContent = w; sel.appendChild(o); }
+    }
+    const fw = (sel || {}).value || '';
+    const fo = (document.querySelector('#f-a-onde') || {}).value || '';
+    const key = ORD[(document.querySelector('#f-a-ord') || {}).value || 'steam'] || ORD.steam;
+    let rows = d.data.filter((f) => (!fw || f.arma === fw) && (!fo || f.melhor_onde === fo));
+    rows = rows.slice().sort((a, b) => steamDuvida(a) - steamDuvida(b) || key(a) - key(b));
+    if (!rows.length) return msg('Nenhuma arma com esses filtros.');
+    tb.replaceChildren(...rows.map((f) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = f.id;
+      tr.appendChild(nameCell(f, 64, true));
+      tr.appendChild(cell(f.desgaste));
+      const onde = cell(f.melhor_onde || '—'); onde.className = 'fk-best'; tr.appendChild(onde);
+      tr.appendChild(cell(BRL2.format(f.melhor_brl), 'fk-num'));
+      tr.appendChild(cell(f.steam_brl != null ? BRL2.format(f.steam_brl) : '—', 'fk-num'));
+      tr.appendChild(vsCell(f));
+      lojaCells(tr, f, (v) => BRL2.format(v));
+      tr.appendChild(signed(f.var_30d, PCT));
+      tr.appendChild(signed(f.var_1y, PCT));
+      tr.appendChild(cell(AVISO(f) || '—', 'fk-warn'));
+      tr.appendChild(linksCell(f));
+      return tr;
+    }));
+  });
+  document.querySelectorAll('#f-arma, #f-a-onde, #f-a-ord').forEach((s) => s.addEventListener('change', () => dash.draw('a-linhas')));
+})();
+</script>
+<script>
+(async () => {
+  const t = Date.now();
+  for (const n of ['facas', 'armas']) {
+    try {
+      const r = await fetch('data/' + n + '.json?t=' + t, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      dash._set(n, { status: 'ok', data: (await r.json()).rows || [] });
+    } catch (e) { console.error(n, e); dash._set(n, { status: 'error' }); }
+  }
+  let w = innerWidth;
+  addEventListener('resize', () => { if (Math.abs(innerWidth - w) < 40) return; w = innerWidth; dash.draw('barras'); dash.draw('dispersao'); });
+})();
+</script>
+</body>
+</html>
