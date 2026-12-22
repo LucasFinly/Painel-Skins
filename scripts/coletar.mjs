@@ -92,15 +92,19 @@ status.dolar = rate; status.dash_at = dashOk ? dash.at : null; status.dash_itens
 
 // ---------- Waxpeer: menor preço e preço da Steam de todas as skins ----------
 const wax = new Map();
+const FASE_WAX = /\| (Gamma Doppler|Doppler) (Phase \d|Ruby|Sapphire|Black Pearl|Emerald) \(/;
 for (const i of (await json('https://api.waxpeer.com/v1/prices?game=csgo')).items || []) {
-  const b = semFase(i.name), w = wax.get(b);
-  const min = i.min > 0 ? i.min / 1000 : null, steam = i.steam_price > 0 ? i.steam_price / 1000 : null;
-  if (!w) wax.set(b, { min, n: i.count || 0, steam: b === i.name ? steam : null, steamAlt: steam });
+  let b = semFase(i.name), ph = '';
+  const m = b.match(FASE_WAX);
+  if (m) { ph = m[2]; b = b.replace(FASE_WAX, '| ' + m[1] + ' ('); }
+  const variante = b !== i.name;
+  const min = i.min > 0 ? i.min / 1000 : null, steam = i.steam_price > 0 && !variante ? i.steam_price / 1000 : null;
+  const w = wax.get(b);
+  if (!w) wax.set(b, { min, ph: min != null ? ph : '', n: i.count || 0, steam });
   else {
-    if (min != null && (w.min == null || min < w.min)) w.min = min;
+    if (min != null && (w.min == null || min < w.min)) { w.min = min; w.ph = ph; }
     w.n += i.count || 0;
-    if (b === i.name && steam) w.steam = steam;
-    if (steam && (!w.steamAlt || steam < w.steamAlt)) w.steamAlt = steam;
+    if (steam) w.steam = steam;
   }
 }
 status.waxpeer = wax.size;
@@ -155,7 +159,7 @@ try {
 status.nesha_facas = nNeshaK; status.nesha_armas = nNeshaW;
 
 // ---------- Quem entra no painel ----------
-const steamBRL = (n) => { const w = wax.get(n); const s = w && (w.steam || w.steamAlt); return s ? r2(s * rate) : null; };
+const steamBRL = (n) => { const w = wax.get(n); return w && w.steam ? r2(w.steam * rate) : null; };
 function ofertas(n) {
   const o = [], d = dmap.get(n), ne = nesha.get(n), w = wax.get(n), t = tm.get(n);
   if (d) o.push(['DashSkins', d.p]);
@@ -183,8 +187,8 @@ for (const n of todos) {
 }
 facasC.sort((a, b) => a.r - b.r);
 for (const l of armasC.values()) l.sort((a, b) => a.r - b.r);
-const selF = facasC.slice(0, N_FACAS).map((c) => c.n);
-const selA = [...armasC.values()].flatMap((l) => l.slice(0, N_POR_ARMA).map((c) => c.n));
+const preF = facasC.slice(0, N_FACAS * 2.5).map((c) => c.n);
+const preA = [...armasC.values()].flatMap((l) => l.slice(0, N_POR_ARMA * 2.5).map((c) => c.n));
 
 // ---------- CSFloat: histórico de vendas (guardado 20 h) e anúncio mais barato ----------
 const cache = readJ('data/cache_hist.json', {});
@@ -200,7 +204,7 @@ const wavg = (h, a, b) => {
 };
 const csf = new Map();
 let csfHist = 0, csfList = 0, csfErr = null;
-for (const n of [...selF, ...selA]) {
+async function historico(n) {
   let h = cache[n];
   if (!(h && now - h.t < 20 * 36e5)) {
     const r = await get('https://csfloat.com/api/v1/history/' + encodeURIComponent(n) + '/graph');
@@ -215,6 +219,16 @@ for (const n of [...selF, ...selA]) {
     }
     await sleep(350);
   }
+  return h || null;
+}
+for (const n of [...preF, ...preA]) await historico(n);
+// Só entra quem vendeu pelo menos 3 vezes na CSFloat (7 ou 30 dias) e cujo preço da Steam bate com as vendas reais.
+const vende = (n) => { const h = cache[n]; if (!h || !h.fair || h.n < 3) return false; const s = steamBRL(n) / rate; return !(s && (h.fair > 1.5 * s || h.fair < 0.4 * s)); };
+const selF = preF.filter(vende).slice(0, N_FACAS);
+const selA = [];
+for (const [a] of FILT) selA.push(...preA.filter((n) => parse(n).item === a && vende(n)).slice(0, N_POR_ARMA));
+for (const n of [...selF, ...selA]) {
+  const h = cache[n] || null;
   let lst = null;
   if (KEY) {
     const r = await get('https://csfloat.com/api/v1/listings?market_hash_name=' + encodeURIComponent(n) + '&sort_by=lowest_price&limit=1&type=buy_now', { Authorization: KEY });
@@ -243,7 +257,7 @@ function linha(n, kind) {
   const v30 = h.fair && h.p30 ? pct(h.fair, h.p30) : null, v1y = h.fair && h.p1y ? pct(h.fair, h.p1y) : null;
   const pattern = PATTERN.some((x) => p.skin.includes(x));
   const temFase = /Doppler/.test(p.skin);
-  const fase = onde === 'DashSkins' ? d?.ph : onde === 'NeshaStore' ? ne?.ph : '';
+  const fase = onde === 'DashSkins' ? d?.ph : onde === 'NeshaStore' ? ne?.ph : onde === 'Waxpeer' ? w?.ph : '';
   const avisos = [];
   if (fairN < 5) avisos.push('poucas vendas (' + fairN + ')');
   if (incerto) avisos.push('preço justo fora da curva, confira');
@@ -302,7 +316,7 @@ const idx = new Map(nomes.map((n, i) => [n, i]));
 const addNome = (n) => { if (!idx.has(n)) { idx.set(n, nomes.length); nomes.push(n); } return idx.get(n); };
 for (const c of facasC) addNome(c.n);
 for (const l of armasC.values()) for (const c of l) addNome(c.n);
-const watch = new Set([...facasC.slice(0, N_FACAS + 60), ...[...armasC.values()].flatMap((l) => l.slice(0, N_POR_ARMA + 4))].map((c) => addNome(c.n)));
+const watch = new Set([...selF, ...selA, ...preF, ...preA].map(addNome));
 fs.writeFileSync('data/nomes.json', JSON.stringify({ v: 1, nomes }));
 fs.writeFileSync('data/watch.json', JSON.stringify({ atualizado_em: iso, idx: [...watch].sort((a, b) => a - b) }));
 
