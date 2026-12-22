@@ -32,6 +32,14 @@ html, body { margin: 0; background: var(--color-bg); }
 .dash-select { font: inherit; font-size: 16px; padding: 6px 8px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); min-height: 40px; }
 .dash-skeleton { color: var(--color-fg-muted); }
 a { color: inherit; }
+.fk-dashbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); margin-top: var(--cds-gap-sm); }
+.fk-btn2 { font: inherit; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--color-ok); background: transparent; color: var(--color-ok); cursor: pointer; }
+.fk-btn2:focus-visible { outline: 2px solid var(--color-ok); outline-offset: 2px; }
+.fk-ajuda { margin-top: var(--cds-gap-sm); font-size: var(--cds-font-size-body); line-height: 1.5; }
+.fk-ajuda p { margin: 0 0 var(--cds-gap-sm); }
+.fk-ajuda ol { margin: 0 0 var(--cds-gap-sm); padding-left: 1.3em; }
+.fk-ajuda li { margin-bottom: 6px; }
+.fk-bm { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--color-ok); color: var(--color-bg); font-weight: var(--cds-font-weight-medium); text-decoration: none; cursor: grab; }
 @media (max-width: 600px) { :root { --cds-font-size-title: 22px; } .fk { padding: 16px 12px 48px; } }
 </style>
 <style>
@@ -129,6 +137,18 @@ window.dash = (() => {
   <header id="topo">
     <h1 class="fk-title">Facas e armas: onde está mais barato</h1>
     <p class="fk-updated">Preços de <span data-draw="kpi-data">—</span> · DashSkins de <span data-draw="kpi-dash">—</span> · dólar a R$ <span data-draw="kpi-dolar" data-source="resumo" data-field="dolar" data-row="0">—</span> · atualiza sozinho de hora em hora, das 9h às 23h</p>
+    <div class="fk-dashbar">
+      <button type="button" id="dash-btn" class="fk-btn2" aria-expanded="false" aria-controls="dash-ajuda">Atualizar preços da DashSkins agora</button>
+    </div>
+    <div id="dash-ajuda" class="fk-card fk-ajuda" hidden>
+      <p><b>Como atualizar a DashSkins na hora</b> (no computador, sem gastar nada):</p>
+      <ol>
+        <li>Só na primeira vez: arraste este botão para a barra de favoritos do navegador: <a class="fk-bm" href="javascript:(function(){if(location.hostname!=='dashskins.gg'){location.href='https://dashskins.gg/';return;}var s=document.createElement('script');s.src='https://lucasfinly.github.io/Painel-Skins/dash.js?t='+Date.now();document.body.appendChild(s);})();" title="Arraste para a barra de favoritos">Atualizar Dash</a> (se a barra não aparece, aperte Ctrl+Shift+B).</li>
+        <li>Quando quiser ver os preços de agora, clique no favorito <b>Atualizar Dash</b>. Ele abre a DashSkins; lá, clique nele de novo.</li>
+        <li>Em uns 20 segundos você volta para cá com os preços da DashSkins atualizados.</li>
+      </ol>
+      <p class="fk-note">Esses preços ficam guardados só neste navegador. As outras lojas continuam atualizando sozinhas de hora em hora.</p>
+    </div>
     <div class="fk-tabs" role="tablist" aria-label="Escolha o que ver">
       <button type="button" role="tab" id="tab-facas" aria-controls="grupo-facas" aria-selected="true">Facas</button>
       <button type="button" role="tab" id="tab-armas" aria-controls="grupo-armas" aria-selected="false">Armas</button>
@@ -855,15 +875,116 @@ window.dash = (() => {
 })();
 </script>
 <script>
+// Preços da DashSkins trazidos pelo favorito "Atualizar Dash" (dash.js): ficam guardados neste navegador.
+const WEARF = { 'Factory New': 'FN', 'Minimal Wear': 'MW', 'Field-Tested': 'FT', 'Well-Worn': 'WW', 'Battle-Scarred': 'BS' };
+function parseNome(n) {
+  const knife = n.startsWith('★'); let s = n.replace(/^★ /, '');
+  const st = s.includes('StatTrak™'); s = s.replace('StatTrak™ ', '');
+  const sv = s.startsWith('Souvenir '); s = s.replace(/^Souvenir /, '');
+  if (!s.includes(' | ')) return { knife, st, sv, item: s, skin: 'Vanilla', wear: null };
+  const [item, rest] = s.split(' | '); const m = rest.match(/^(.+) \((.+)\)$/);
+  return m ? { knife, st, sv, item, skin: m[1], wear: m[2] } : null;
+}
+function melhorDe(o) {
+  const of = [['DashSkins', o.dash_brl, o.link_dash], ['NeshaStore', o.nesha_brl, o.link_nesha], ['CSFloat', o.csf_brl, o.link_csf], ['Waxpeer', o.wax_brl, o.link_wax], ['Market CSGO', o.tm_brl, o.link_tm]].filter((x) => x[1] != null);
+  if (!of.length) return o;
+  const b = of.reduce((a, c) => (c[1] < a[1] ? c : a));
+  o.melhor_onde = b[0]; o.melhor_brl = b[1]; o.melhor_link = b[2]; o.fora_dash = b[0] !== 'DashSkins';
+  o.dash_vs_melhor_pct = o.dash_brl != null ? Math.round(1000 * (o.dash_brl / b[1] - 1)) / 10 : null;
+  return o;
+}
+function aplicaDash(rows, D, armas, precos, faixas) {
+  const robo = rows.length && rows[0].dash_at ? Date.parse(rows[0].dash_at) : 0;
+  if (!D || !D.itens || !(Date.parse(D.at) > robo)) return rows;
+  const tot = { dash_at: D.at, total_anuncios_dash: armas ? D.wTotal : D.kTotal, itens_unicos_dash: armas ? D.wUnique : D.kUnique };
+  const vistos = new Set();
+  const out = rows.map((r) => {
+    vistos.add(r.mhn);
+    const d = r.mhn ? D.itens[r.mhn] : null;
+    const o = Object.assign({}, r, tot, { dash_brl: d ? d[0] : null, float: d && d[1] !== '' ? d[1] : null });
+    melhorDe(o);
+    if (d && d[3] && o.melhor_onde === 'DashSkins' && /Doppler/.test(o.skin)) {
+      o.skin = o.skin.replace(/ \((Phase \d|Ruby|Sapphire|Black Pearl|Emerald)\)$/, '') + ' (' + d[3] + ')';
+      o.nome = o.nome.replace(/\| .*$/, '| ' + o.skin);
+    }
+    return o;
+  });
+  // Itens que estão baratos na DashSkins mas não estavam na lista do robô
+  if (precos && precos.itens) {
+    const rate = precos.rate || D.rate, base = rows[0] || {};
+    const fx = new Map(faixas.map(([a, lo, hi]) => [a, [lo, hi]]));
+    const ratios = out.map((o) => o.melhor_brl / o.steam_brl).filter((x) => x > 0).sort((a, b) => a - b);
+    const corte = ratios.length ? ratios[Math.floor(ratios.length * 0.75)] : 0.8;
+    const extras = [], porArma = {};
+    for (const [n, d] of Object.entries(D.itens)) {
+      if (vistos.has(n) || !!d[5] !== armas) continue;
+      const p = parseNome(n); if (!p) continue;
+      const pr = precos.itens[n] || [];
+      const steam = pr[0] || (d[4] ? Math.round(d[4] * rate * 100) / 100 : null); if (!steam) continue;
+      const busca = encodeURIComponent(n), temFase = /Doppler/.test(p.skin);
+      const skin = p.skin + (d[3] ? ' (' + d[3] + ')' : '');
+      const av = ['só achei barata na DashSkins, sem histórico de vendas'];
+      if (armas && d[2]) av.push('tem ' + d[2] + ' adesivo(s), que podem valer mais');
+      if (p.sv) av.push('Souvenir');
+      const o = {
+        mhn: n, id: 'dash-' + n.toLowerCase().replace(/[^a-z0-9]+/g, '-'), faca: p.item, arma: armas ? p.item : undefined,
+        nome: (p.st ? 'StatTrak™ ' : p.sv ? 'Souvenir ' : '') + p.item + (p.skin === 'Vanilla' ? '' : ' | ' + skin),
+        skin, desgaste: WEARF[p.wear] || 'Vanilla', stattrak: p.st ? 'sim' : 'não', float: d[1] === '' ? null : d[1],
+        dash_brl: d[0], steam_brl: steam, nesha_brl: pr[3] || null, nesha_obs: pr[3] ? 'na NeshaStore' : 'não tem na NeshaStore',
+        csf_brl: null, csf_float: null, wax_brl: pr[1] || null, tm_brl: pr[2] || null,
+        var_30d: null, var_1y: null, tendencia: 'Sem dado', vendas_csfloat: null, preco_justo_brl: null, avisos: av.join(', '), destaque_ok: false,
+        link_dash: 'https://dashskins.gg/?partialMarketHashName=' + encodeURIComponent(temFase ? n.replace(/ \([^)]*\)$/, '') : n) + '&sort=price-asc',
+        link_nesha: pr[4] ? 'https://neshastore.com/csgo/' + pr[4] : 'https://neshastore.com/?q=' + encodeURIComponent(p.item.replace(' Knife', '') + (p.skin === 'Vanilla' ? '' : ' ' + p.skin)),
+        link_csf: 'https://csfloat.com/search?market_hash_name=' + busca + '&sort_by=lowest_price&type=buy_now',
+        link_wax: 'https://waxpeer.com/?search=' + busca, link_tm: 'https://market.csgo.com/en/?search=' + busca,
+        link_steam: 'https://steamcommunity.com/market/listings/730/' + busca,
+        dolar: base.dolar, atualizado_em: base.atualizado_em, facas_nesha: base.facas_nesha, ...tot,
+      };
+      melhorDe(o);
+      if (o.melhor_onde !== 'DashSkins') continue;
+      if (armas) {
+        const f = fx.get(p.item); if (!f) continue;
+        if ((f[0] != null && o.melhor_brl < f[0]) || (f[1] != null && o.melhor_brl > f[1])) continue;
+        o.faixa_min = f[0]; o.faixa_max = f[1];
+      }
+      const r = o.melhor_brl / steam;
+      if (r > corte || r < 0.45) continue;
+      extras.push([r, o]);
+    }
+    extras.sort((a, b) => a[0] - b[0]);
+    for (const [, o] of extras) {
+      if (armas) { porArma[o.arma] = (porArma[o.arma] || 0) + 1; if (porArma[o.arma] > 3) continue; }
+      else if (out.length - rows.length >= 25) break;
+      out.push(o);
+    }
+  }
+  return out;
+}
 (async () => {
   const t = Date.now();
+  let D = null;
+  try {
+    if (typeof window.name === 'string' && window.name.startsWith('PAINELDASH1')) {
+      const v = window.name.slice(11); window.name = '';
+      D = JSON.parse(v);
+      try { localStorage.setItem('painelDash', v); } catch (e) {}
+      if (location.hash === '#dash') history.replaceState(null, '', location.pathname);
+    }
+  } catch (e) { D = null; }
+  if (!D) { try { D = JSON.parse(localStorage.getItem('painelDash') || 'null'); } catch (e) { D = null; } }
+  const pega = async (f) => { const r = await fetch('data/' + f + '?t=' + t, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  let precos = null;
+  if (D) { try { precos = await pega('precos.json'); } catch (e) {} }
   for (const n of ['facas', 'armas']) {
     try {
-      const r = await fetch('data/' + n + '.json?t=' + t, { cache: 'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      dash._set(n, { status: 'ok', data: (await r.json()).rows || [] });
+      const j = await pega(n + '.json');
+      let rows = j.rows || [];
+      if (D) rows = aplicaDash(rows, D, n === 'armas', precos, (j.meta && j.meta.armas) || []);
+      dash._set(n, { status: 'ok', data: rows });
     } catch (e) { console.error(n, e); dash._set(n, { status: 'error' }); }
   }
+  const btn = document.getElementById('dash-btn'), ajuda = document.getElementById('dash-ajuda');
+  if (btn && ajuda) btn.addEventListener('click', () => { ajuda.hidden = !ajuda.hidden; btn.setAttribute('aria-expanded', String(!ajuda.hidden)); });
   let w = innerWidth;
   addEventListener('resize', () => { if (Math.abs(innerWidth - w) < 40) return; w = innerWidth; dash.draw('barras'); dash.draw('dispersao'); });
 })();

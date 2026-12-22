@@ -279,7 +279,7 @@ function linha(n, kind) {
   const nome = (p.st ? 'StatTrak™ ' : p.sv ? 'Souvenir ' : '') + p.item + (p.skin === 'Vanilla' ? '' : ' | ' + p.skin + (fase ? ' (' + fase + ')' : ''));
   const faixa = armas ? ARMAS.get(p.item) : null;
   return {
-    id: slug(n), nome, faca: p.item, arma: armas ? p.item : undefined,
+    id: slug(n), mhn: n, nome, faca: p.item, arma: armas ? p.item : undefined,
     skin: p.skin + (fase ? ' (' + fase + ')' : ''), desgaste: WEAR[p.wear] || 'Vanilla', stattrak: p.st ? 'sim' : 'não',
     float: d ? d.f : null,
     dash_brl: d ? d.p : null, steam_brl: steam,
@@ -310,6 +310,17 @@ fs.mkdirSync('data', { recursive: true });
 fs.writeFileSync('data/facas.json', JSON.stringify({ rows: facas, meta }));
 fs.writeFileSync('data/armas.json', JSON.stringify({ rows: armas, meta }));
 fs.writeFileSync('data/cache_hist.json', JSON.stringify(cache));
+// Preços das outras lojas para todas as facas e armas da tabela: o site usa quando você atualiza a DashSkins pelo favorito
+// e aparece um item barato lá que não estava na lista. Formato: nome -> [Steam, Waxpeer, Market CSGO, NeshaStore, caminho na NeshaStore]
+const precos = {};
+for (const n of todos) {
+  const faca = isKnife(n);
+  if (!faca) { if (n.startsWith('★')) continue; const p = parse(n); if (!p || !ARMAS.has(p.item)) continue; }
+  const st = steamBRL(n); if (!st) continue;
+  const w = wax.get(n), t = tm.get(n), ne = nesha.get(n);
+  precos[n] = [st, w && w.min ? r2(w.min * rate * F) : 0, t ? r2(t[0] * rate * F) : 0, ne ? ne.p : 0, ne ? ne.path : ''];
+}
+fs.writeFileSync('data/precos.json', JSON.stringify({ atualizado_em: iso, rate, itens: precos }));
 
 // Lista de nomes (só cresce, para os números do data/dash.txt continuarem valendo) e itens que a DashSkins deve informar.
 const idx = new Map(nomes.map((n, i) => [n, i]));
