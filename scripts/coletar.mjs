@@ -55,7 +55,14 @@ const ARMAS = new Map(FILT.map(([a, lo, hi]) => [a, [lo, hi]]));
 
 // ---------- Dólar ----------
 let rate = null;
-try { rate = +(await json('https://economia.awesomeapi.com.br/json/last/USD-BRL')).USDBRL.bid; } catch (e) { status.avisos.push('cotação: ' + e.message); }
+for (const [url, pick] of [
+  ['https://open.er-api.com/v6/latest/USD', (j) => j.rates && j.rates.BRL],
+  ['https://api.frankfurter.app/latest?from=USD&to=BRL', (j) => j.rates && j.rates.BRL],
+  ['https://economia.awesomeapi.com.br/json/last/USD-BRL', (j) => j.USDBRL && j.USDBRL.bid],
+]) {
+  try { const v = +pick(await json(url)); if (v > 2 && v < 20) { rate = v; status.fonte_dolar = url.split('/')[2]; break; } } catch {}
+}
+if (!rate) status.avisos.push('cotação do dólar indisponível, usei a da DashSkins');
 
 // ---------- DashSkins (gravado pelo Claude em data/dash.txt) ----------
 const nomesJ = readJ('data/nomes.json', { nomes: [] });
@@ -67,7 +74,10 @@ try {
   const h = linhas[0].split('\t');
   if (h[0] === 'D1') {
     dash = { at: h[1], rate: +h[2], kTotal: +h[4], kUnique: +h[5], wTotal: +h[6], wUnique: +h[7] };
-    for (const l of linhas.slice(1)) {
+    const fim = linhas[linhas.length - 1].split('\t'), corpo = linhas.slice(1).filter((l) => !l.startsWith('#'));
+    const soma = corpo.reduce((a, l) => (a + Math.round(+l.split('\t')[1] * 100)) % 1000000007, 0);
+    if (fim[0] !== '#fim' || +fim[1] !== corpo.length || +fim[2] !== soma) { status.avisos.push('data/dash.txt chegou incompleto ou alterado, DashSkins ficou de fora'); dash.at = '1970-01-01T00:00:00Z'; }
+    for (const l of corpo) {
       const [a, p, f, stk, ph] = l.split('\t');
       const nome = a.startsWith('n:') ? a.slice(2) : nomes[+a];
       if (nome && +p > 0) dmap.set(nome, { p: +p, f: f === '' || f == null ? null : +f, stk: +stk || 0, ph: ph || '' });
