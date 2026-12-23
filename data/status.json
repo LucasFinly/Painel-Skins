@@ -1,5 +1,5 @@
 {
- "atualizado_em": "2026-12-23T04:41:17.889Z",
+ "atualizado_em": "2026-12-23T04:44:11.876Z",
  "avisos": [
   "sem chave da CSFloat: a coluna CSFloat fica vazia"
  ],
@@ -7,12 +7,12 @@
  "dolar": 5.658796,
  "dash_at": "2026-12-22T00:49:57.947Z",
  "dash_itens": 256,
- "waxpeer": 28801,
- "market": 27197,
+ "waxpeer": 28784,
+ "market": 27172,
  "nesha_facas": 261,
  "nesha_armas": 431,
  "csfloat": {
-  "historicos_novos": 2,
+  "historicos_novos": 1,
   "anuncios": 0,
   "chave": "não",
   "erro": null,
