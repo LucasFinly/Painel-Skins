@@ -18,15 +18,18 @@ const readJ = (p, d) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); }
 const slug = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const status = { atualizado_em: iso, avisos: [] };
 
-async function get(url, h = {}) {
-  for (let t = 0; t < 4; t++) {
+// Pedido com limite de tempo (uma conexão parada não pode segurar o robô) e novas tentativas em erro passageiro.
+async function get(url, h = {}, tentativas = 4, espera = 3000) {
+  let ultimo = null;
+  for (let t = 0; t < tentativas; t++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json', ...h } });
-      if (r.status === 429 || r.status >= 500) { await sleep(3000 * (t + 1)); continue; }
+      const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json', ...h }, signal: AbortSignal.timeout(30000) });
+      ultimo = r;
+      if (r.status === 429 || r.status >= 500) { await sleep(espera * (t + 1)); continue; }
       return r;
     } catch { await sleep(2000); }
   }
-  return null;
+  return ultimo;
 }
 async function json(url, h) {
   const r = await get(url, h);
@@ -204,10 +207,15 @@ const wavg = (h, a, b) => {
 };
 const csf = new Map();
 let csfHist = 0, csfList = 0, csfErr = null;
+// A CSFloat limita pedidos: se ela começar a recusar (429) ou o tempo acabar, o robô usa o histórico guardado (até 3 dias) e segue.
+const CSF_ATE = Date.now() + 8 * 60e3;
+let csf429 = 0, csfParou = false;
 async function historico(n) {
   let h = cache[n];
-  if (!(h && now - h.t < 20 * 36e5)) {
-    const r = await get('https://csfloat.com/api/v1/history/' + encodeURIComponent(n) + '/graph');
+  if (!(h && now - h.t < 20 * 36e5) && !csfParou) {
+    if (Date.now() > CSF_ATE || csf429 >= 8) { csfParou = true; return h || null; }
+    const r = await get('https://csfloat.com/api/v1/history/' + encodeURIComponent(n) + '/graph', {}, 2, 2000);
+    if (r && r.status === 429) csf429++; else csf429 = 0;
     if (r && r.ok) {
       const arr = await r.json();
       if (Array.isArray(arr)) {
@@ -230,15 +238,16 @@ for (const [a] of FILT) selA.push(...preA.filter((n) => parse(n).item === a && v
 for (const n of [...selF, ...selA]) {
   const h = cache[n] || null;
   let lst = null;
-  if (KEY) {
-    const r = await get('https://csfloat.com/api/v1/listings?market_hash_name=' + encodeURIComponent(n) + '&sort_by=lowest_price&limit=1&type=buy_now', { Authorization: KEY });
+  if (KEY && !csfParou && Date.now() < CSF_ATE + 4 * 60e3) {
+    const r = await get('https://csfloat.com/api/v1/listings?market_hash_name=' + encodeURIComponent(n) + '&sort_by=lowest_price&limit=1&type=buy_now', { Authorization: KEY }, 2, 2000);
     if (r && r.ok) { const j = await r.json(); const l = (Array.isArray(j) ? j : (j.data || []))[0]; if (l) { lst = [l.price / 100, l.item && l.item.float_value != null ? Math.round(l.item.float_value * 1e4) / 1e4 : null]; csfList++; } }
     else if (r) csfErr = 'HTTP ' + r.status;
     await sleep(350);
   }
   csf.set(n, { h: h || null, lst });
 }
-status.csfloat = { historicos_novos: csfHist, anuncios: csfList, chave: KEY ? 'sim' : 'não', erro: csfErr };
+status.csfloat = { historicos_novos: csfHist, anuncios: csfList, chave: KEY ? 'sim' : 'não', erro: csfErr, parou_por_limite: csfParou };
+if (csfParou) status.avisos.push('a CSFloat limitou os pedidos: usei o histórico guardado');
 if (!KEY) status.avisos.push('sem chave da CSFloat: a coluna CSFloat fica vazia');
 else if (csfErr && !csfList) status.avisos.push('a chave da CSFloat não funcionou (' + csfErr + ')');
 
