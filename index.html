@@ -39,6 +39,10 @@ a { color: inherit; }
 .fk-dash-status { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .fk-dash-status.ok { color: var(--color-ok); }
 .fk-dash-status.bad { color: var(--color-bad); }
+.fk-btn3 { font: inherit; font-size: var(--cds-font-size-body); min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.fk-btn2:disabled { opacity: .6; cursor: progress; }
+.fk-gh { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin: 0 0 var(--cds-gap-sm); }
+.fk-gh input { font: inherit; font-size: 16px; min-height: 40px; padding: 6px 10px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); width: min(420px, 100%); }
 .fk-ajuda { margin-top: var(--cds-gap-sm); font-size: var(--cds-font-size-body); line-height: 1.5; }
 .fk-ajuda p { margin: 0 0 var(--cds-gap-sm); }
 .fk-ajuda ol { margin: 0 0 var(--cds-gap-sm); padding-left: 1.3em; }
@@ -140,22 +144,34 @@ window.dash = (() => {
 <div class="fk">
   <header id="topo">
     <h1 class="fk-title">Facas e armas: onde está mais barato</h1>
-    <p class="fk-updated">Preços de <span data-draw="kpi-data">—</span> · DashSkins de <span data-draw="kpi-dash">—</span> · dólar a R$ <span data-draw="kpi-dolar" data-source="resumo" data-field="dolar" data-row="0">—</span> · as outras lojas atualizam sozinhas ao longo do dia</p>
+    <p class="fk-updated">Preços de <span data-draw="kpi-data">—</span> · DashSkins: <span data-draw="kpi-dash">—</span> · dólar a R$ <span data-draw="kpi-dolar" data-source="resumo" data-field="dolar" data-row="0">—</span> · para ver tudo de agora, use os botões abaixo</p>
     <div class="fk-dashbar">
-      <button type="button" id="dash-btn" class="fk-btn2" aria-expanded="false" aria-controls="dash-ajuda">Atualizar preços da DashSkins agora</button>
+      <button type="button" id="upd-btn" class="fk-btn2">Atualizar as lojas agora</button>
+      <button type="button" id="dash-btn" class="fk-btn3" aria-expanded="false" aria-controls="dash-ajuda">Como atualizar tudo</button>
+      <span id="upd-status" class="fk-dash-status" role="status"></span>
       <span id="dash-status" class="fk-dash-status" role="status"></span>
       <span id="wax-status" class="fk-dash-status"></span>
     </div>
     <div id="dash-ajuda" class="fk-card fk-ajuda" hidden>
-      <p><b>Como atualizar a DashSkins na hora</b> (no computador, sem gastar nada):</p>
-      <p><b>No Opera</b> (e em outros navegadores que bloqueiam favoritos com javascript): instale a extensão <a href="https://addons.opera.com/pt-br/extensions/details/tampermonkey-beta/" target="_blank" rel="noopener">Tampermonkey</a> e depois abra <a href="painel-dash.user.js">este link</a> e clique em <b>Instalar</b>. Pronto: na DashSkins aparece um botão verde <b>Atualizar painel de skins</b> no canto de baixo. Clique nele e em uns 20 segundos você volta para cá com os preços.</p>
-      <p><b>No Chrome</b>, dá para usar um favorito:</p>
+      <p><b>Para ver tudo atualizado na hora</b> (no computador, sem gastar nada): abra a DashSkins e use o botão dela (passo 1). Ele lê os preços da Dash, volta para cá e já manda o robô atualizar as outras lojas; em uns 3 minutos a página recarrega com tudo novo. O botão verde aqui em cima atualiza só as outras lojas.</p>
+      <p><b>1. Botão na DashSkins</b></p>
+      <p>No Opera (e em navegadores que bloqueiam favoritos com javascript): instale a extensão <a href="https://addons.opera.com/pt-br/extensions/details/tampermonkey-beta/" target="_blank" rel="noopener">Tampermonkey</a>, abra <a href="painel-dash.user.js">este link</a> e clique em <b>Instalar</b>. Na DashSkins aparece um botão verde <b>Atualizar painel de skins</b> no canto de baixo.</p>
+      <p>No Chrome, dá para usar um favorito: arraste <a class="fk-bm" href="javascript:(function(){if(location.hostname!=='dashskins.gg'){location.href='https://dashskins.gg/';return;}var s=document.createElement('script');s.src='https://lucasfinly.github.io/Painel-Skins/dash.js?t='+Date.now();document.body.appendChild(s);})();" title="Arraste para a barra de favoritos">Atualizar Dash</a> para a barra de favoritos (Ctrl+Shift+B mostra a barra) e clique nele com a página da <a href="https://dashskins.gg/" target="_blank" rel="noopener">DashSkins</a> aberta na frente. Se abrir uma aba “about:blank#blocked”, o clique foi numa aba vazia ou com Ctrl: volte para a aba da DashSkins e clique de novo.</p>
+      <p id="gh-config"><b>2. Código do GitHub (só uma vez)</b>: é o que deixa o botão mandar o robô rodar na hora.</p>
       <ol>
-        <li>Só na primeira vez: arraste este botão para a barra de favoritos do navegador: <a class="fk-bm" href="javascript:(function(){if(location.hostname!=='dashskins.gg'){location.href='https://dashskins.gg/';return;}var s=document.createElement('script');s.src='https://lucasfinly.github.io/Painel-Skins/dash.js?t='+Date.now();document.body.appendChild(s);})();" title="Arraste para a barra de favoritos">Atualizar Dash</a> (se a barra não aparece, aperte Ctrl+Shift+B).</li>
-        <li>Quando quiser ver os preços de agora, abra a <a href="https://dashskins.gg/" target="_blank" rel="noopener">DashSkins</a> e, com a página dela aberta na frente, clique uma vez (clique normal) no favorito <b>Atualizar Dash</b>. Num quadro no canto da tela aparece “lendo os preços da DashSkins…”.</li>
-        <li>Em uns 20 segundos você volta para cá com os preços da DashSkins atualizados.</li>
+        <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> já logado.</li>
+        <li>Em <b>Token name</b>, escreva <b>painel-skins</b>. Em <b>Expiration</b>, escolha o prazo mais longo.</li>
+        <li>Em <b>Repository access</b>, escolha <b>Only select repositories</b> e marque <b>Painel-Skins</b>.</li>
+        <li>Em <b>Permissions → Repositories</b>, adicione <b>Actions</b> com <b>Read and write</b>. Não precisa de mais nada.</li>
+        <li>Clique em <b>Generate token</b>, copie o código (começa com github_pat_) e cole aqui:</li>
       </ol>
-      <p class="fk-note">Se abrir uma aba “about:blank#blocked”, o favorito foi clicado numa aba vazia ou com Ctrl/botão do meio: o Chrome não roda favoritos assim. Feche essa aba, vá para a aba da DashSkins e clique de novo. Esses preços ficam guardados só neste navegador. O botão atualiza só a DashSkins; as outras lojas o robô do GitHub atualiza sozinho ao longo do dia.</p>
+      <div class="fk-gh">
+        <input type="password" id="gh-token" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="Código do GitHub">
+        <button type="button" id="gh-salvar" class="fk-btn3">Salvar</button>
+        <button type="button" id="gh-apagar" class="fk-btn3">Apagar</button>
+        <span id="gh-status" class="fk-dash-status"></span>
+      </div>
+      <p class="fk-note">O código fica guardado só neste navegador e só serve para mandar o robô deste painel rodar. Não mande esse código para ninguém, nem no chat. Os preços da DashSkins também ficam só neste navegador.</p>
     </div>
     <div class="fk-tabs" role="tablist" aria-label="Escolha o que ver">
       <button type="button" role="tab" id="tab-facas" aria-controls="grupo-facas" aria-selected="true">Facas</button>
@@ -551,7 +567,7 @@ window.dash = (() => {
     const r = dash.data('resumo');
     if (r.status !== 'ok' || !r.data || !r.data.length) { el.textContent = '—'; return; }
     const v = r.data[0].dash_at;
-    el.textContent = v ? new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'sem dados recentes';
+    el.textContent = v ? new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'ainda não atualizada';
   });
   kpi('kpi-data', 'atualizado_em', (v) => new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
 
@@ -1158,6 +1174,55 @@ function melhoresDash(D, precos, armas, faixas) {
       if (ws) ws.textContent = '· Waxpeer ao vivo (' + new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) + ')';
     } catch (e) { if (ws) ws.textContent = ''; }
   })();
+  // Botão "Atualizar as lojas agora": manda o robô do GitHub rodar na hora, com o código guardado neste navegador
+  const GH = 'https://api.github.com/repos/LucasFinly/Painel-Skins/actions';
+  const tokenGh = () => { try { return localStorage.getItem('painelGh') || ''; } catch (e) { return ''; } };
+  const updBtn = document.getElementById('upd-btn'), updSt = document.getElementById('upd-status');
+  const abrirAjuda = (alvo) => { const a = document.getElementById('dash-ajuda'), b = document.getElementById('dash-btn'); if (a) { a.hidden = false; if (b) b.setAttribute('aria-expanded', 'true'); const el = document.getElementById(alvo); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
+  async function atualizarLojas() {
+    const tk = tokenGh();
+    if (!tk) { updSt.className = 'fk-dash-status bad'; updSt.textContent = 'Falta o código do GitHub: veja o passo 2 da ajuda.'; abrirAjuda('gh-config'); return; }
+    updBtn.disabled = true;
+    const h = { Authorization: 'Bearer ' + tk, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    const inicio = Date.now();
+    updSt.className = 'fk-dash-status'; updSt.textContent = 'Pedindo para o robô atualizar as lojas…';
+    try {
+      const r = await fetch(GH + '/workflows/atualizar.yml/dispatches', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, h), body: JSON.stringify({ ref: 'main' }) });
+      if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error('o GitHub recusou o código (' + r.status + '). Confira se ele tem Actions com Read and write no Painel-Skins');
+      if (r.status !== 204) throw new Error('o GitHub respondeu ' + r.status);
+      let run = null;
+      for (let i = 0; i < 72; i++) {
+        await new Promise((z) => setTimeout(z, 10000));
+        const seg = Math.round((Date.now() - inicio) / 1000);
+        updSt.textContent = 'Robô atualizando as lojas… ' + Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0') + ' (leva uns 3 minutos)';
+        try {
+          const j = await (await fetch(GH + '/runs?event=workflow_dispatch&per_page=5', { headers: h, cache: 'no-store' })).json();
+          run = (j.workflow_runs || []).find((x) => Date.parse(x.created_at) >= inicio - 90000) || run;
+        } catch (e) {}
+        if (run && run.status === 'completed') break;
+      }
+      if (!run || run.status !== 'completed') throw new Error('demorou demais, o GitHub pode estar lento. Tente recarregar daqui a pouco');
+      if (run.conclusion !== 'success') throw new Error('o robô terminou com erro (' + run.conclusion + ')');
+      updSt.className = 'fk-dash-status ok'; updSt.textContent = 'Pronto! Recarregando com os preços novos…';
+      setTimeout(() => location.reload(), 1500);
+    } catch (e) { updSt.className = 'fk-dash-status bad'; updSt.textContent = 'Não deu para atualizar: ' + e.message + '.'; updBtn.disabled = false; }
+  }
+  if (updBtn) updBtn.addEventListener('click', atualizarLojas);
+  // Código do GitHub: salvar e apagar
+  const ghIn = document.getElementById('gh-token'), ghSt = document.getElementById('gh-status');
+  const ghMostra = () => { if (ghSt) ghSt.textContent = tokenGh() ? 'Código salvo neste navegador ✓' : 'Nenhum código salvo.'; };
+  ghMostra();
+  const ghS = document.getElementById('gh-salvar');
+  if (ghS) ghS.addEventListener('click', () => {
+    const v = (ghIn.value || '').trim();
+    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) { ghSt.textContent = 'Isso não parece um código do GitHub (começa com github_pat_).'; return; }
+    try { localStorage.setItem('painelGh', v); ghIn.value = ''; ghMostra(); } catch (e) { ghSt.textContent = 'Este navegador não deixou guardar.'; }
+  });
+  const ghA = document.getElementById('gh-apagar');
+  if (ghA) ghA.addEventListener('click', () => { try { localStorage.removeItem('painelGh'); } catch (e) {} ghMostra(); });
+  // Voltou da DashSkins com os preços: já manda o robô atualizar as outras lojas
+  if (chegou && tokenGh()) atualizarLojas();
+  else if (chegou && updSt) { updSt.className = 'fk-dash-status'; updSt.textContent = 'Para atualizar também as outras lojas junto, configure o código do GitHub (passo 2 da ajuda).'; }
   const btn = document.getElementById('dash-btn'), ajuda = document.getElementById('dash-ajuda');
   if (btn && ajuda) btn.addEventListener('click', () => { ajuda.hidden = !ajuda.hidden; btn.setAttribute('aria-expanded', String(!ajuda.hidden)); });
   let w = innerWidth;
