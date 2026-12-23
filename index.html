@@ -35,6 +35,9 @@ a { color: inherit; }
 .fk-dashbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); margin-top: var(--cds-gap-sm); }
 .fk-btn2 { font: inherit; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--color-ok); background: transparent; color: var(--color-ok); cursor: pointer; }
 .fk-btn2:focus-visible { outline: 2px solid var(--color-ok); outline-offset: 2px; }
+.fk-dash-status { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.fk-dash-status.ok { color: var(--color-ok); }
+.fk-dash-status.bad { color: var(--color-bad); }
 .fk-ajuda { margin-top: var(--cds-gap-sm); font-size: var(--cds-font-size-body); line-height: 1.5; }
 .fk-ajuda p { margin: 0 0 var(--cds-gap-sm); }
 .fk-ajuda ol { margin: 0 0 var(--cds-gap-sm); padding-left: 1.3em; }
@@ -139,6 +142,7 @@ window.dash = (() => {
     <p class="fk-updated">Preços de <span data-draw="kpi-data">—</span> · DashSkins de <span data-draw="kpi-dash">—</span> · dólar a R$ <span data-draw="kpi-dolar" data-source="resumo" data-field="dolar" data-row="0">—</span> · as outras lojas atualizam sozinhas ao longo do dia</p>
     <div class="fk-dashbar">
       <button type="button" id="dash-btn" class="fk-btn2" aria-expanded="false" aria-controls="dash-ajuda">Atualizar preços da DashSkins agora</button>
+      <span id="dash-status" class="fk-dash-status" role="status"></span>
     </div>
     <div id="dash-ajuda" class="fk-card fk-ajuda" hidden>
       <p><b>Como atualizar a DashSkins na hora</b> (no computador, sem gastar nada):</p>
@@ -964,15 +968,25 @@ function aplicaDash(rows, D, armas, precos, faixas) {
 }
 (async () => {
   const t = Date.now();
-  let D = null;
+  let D = null, chegou = false, erroDash = '';
+  const voltouDaDash = /^#dash/.test(location.hash);
   try {
-    if (typeof window.name === 'string' && window.name.startsWith('PAINELDASH1')) {
-      const v = window.name.slice(11); window.name = '';
-      D = JSON.parse(v);
-      try { localStorage.setItem('painelDash', v); } catch (e) {}
-      if (location.hash === '#dash') history.replaceState(null, '', location.pathname);
+    let v = null;
+    const m = location.hash.match(/^#dashz=([A-Za-z0-9_-]+)/);
+    if (m) {
+      let b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+      const bin = atob(b), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      v = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     }
-  } catch (e) { D = null; }
+    if (!v && typeof window.name === 'string' && window.name.startsWith('PAINELDASH1')) v = window.name.slice(11);
+    if (typeof window.name === 'string' && window.name.startsWith('PAINELDASH1')) window.name = '';
+    if (v) {
+      D = JSON.parse(v); chegou = true;
+      try { localStorage.setItem('painelDash', v); } catch (e) { erroDash = 'não consegui guardar no navegador, vale só até fechar a aba'; }
+    }
+  } catch (e) { erroDash = String(e && e.message || e); }
+  if (voltouDaDash) history.replaceState(null, '', location.pathname);
   if (!D) { try { D = JSON.parse(localStorage.getItem('painelDash') || 'null'); } catch (e) { D = null; } }
   const pega = async (f) => { const r = await fetch('data/' + f + '?t=' + t, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
   let precos = null;
@@ -984,6 +998,16 @@ function aplicaDash(rows, D, armas, precos, faixas) {
       if (D) rows = aplicaDash(rows, D, n === 'armas', precos, (j.meta && j.meta.armas) || []);
       dash._set(n, { status: 'ok', data: rows });
     } catch (e) { console.error(n, e); dash._set(n, { status: 'error' }); }
+  }
+  // Recado ao lado do botão: deu certo, não chegou, ou de quando são os preços guardados
+  const st = document.getElementById('dash-status');
+  if (st) {
+    const hora = (iso) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const comDash = (n) => (dash.data(n).data || []).filter((r) => r.dash_brl != null).length;
+    if (chegou && D) { st.className = 'fk-dash-status ok'; st.textContent = 'DashSkins atualizada agora (' + Object.keys(D.itens || {}).length + ' itens lidos): ' + comDash('facas') + ' facas e ' + comDash('armas') + ' armas da lista estão à venda lá.' + (erroDash ? ' Obs.: ' + erroDash + '.' : ''); }
+    else if (voltouDaDash) { st.className = 'fk-dash-status bad'; st.textContent = 'Voltei da DashSkins, mas os preços não chegaram' + (erroDash ? ' (' + erroDash + ')' : '') + '. Tente o botão de novo; se continuar, me avise.'; }
+    else if (D && D.at) { st.textContent = 'Preços da DashSkins guardados neste navegador: ' + hora(D.at) + '.'; }
+    else { st.textContent = 'Ainda sem preços da DashSkins neste navegador.'; }
   }
   const btn = document.getElementById('dash-btn'), ajuda = document.getElementById('dash-ajuda');
   if (btn && ajuda) btn.addEventListener('click', () => { ajuda.hidden = !ajuda.hidden; btn.setAttribute('aria-expanded', String(!ajuda.hidden)); });

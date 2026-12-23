@@ -46,8 +46,17 @@
     for (const [w, lo, hi] of FILT) wTotal += await pagina('&weapon=' + encodeURIComponent(w) + (lo != null ? '&minPriceBRL=' + lo : '') + (hi != null ? '&maxPriceBRL=' + hi : ''), w);
     const wUnique = Object.keys(itens).length - kUnique;
     msg('pronto, ' + lidos + ' anúncios. Voltando para o painel…');
-    window.name = 'PAINELDASH1' + JSON.stringify({ v: 1, at: new Date().toISOString(), rate, kTotal, kUnique, wTotal, wUnique, itens });
-    location.href = SITE + '?t=' + Date.now() + '#dash';
+    const json = JSON.stringify({ v: 1, at: new Date().toISOString(), rate, kTotal, kUnique, wTotal, wUnique, itens });
+    // Leva os dados de dois jeitos: compactados no endereço (funciona em qualquer navegador) e em window.name (reserva).
+    let hash = 'dash';
+    try {
+      const z = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < z.length; i += 0x8000) bin += String.fromCharCode.apply(null, z.subarray(i, i + 0x8000));
+      hash = 'dashz=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } catch (e) {}
+    try { window.name = 'PAINELDASH1' + json; } catch (e) {}
+    location.href = SITE + '?t=' + Date.now() + '#' + hash;
   } catch (e) {
     msg('não deu para ler a DashSkins (' + e.message + '). Recarregue a página e clique no favorito de novo.');
     window.__painelDash = false;
