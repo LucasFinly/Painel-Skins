@@ -144,6 +144,7 @@ window.dash = (() => {
     <div class="fk-dashbar">
       <button type="button" id="dash-btn" class="fk-btn2" aria-expanded="false" aria-controls="dash-ajuda">Atualizar preços da DashSkins agora</button>
       <span id="dash-status" class="fk-dash-status" role="status"></span>
+      <span id="wax-status" class="fk-dash-status"></span>
     </div>
     <div id="dash-ajuda" class="fk-card fk-ajuda" hidden>
       <p><b>Como atualizar a DashSkins na hora</b> (no computador, sem gastar nada):</p>
@@ -1131,6 +1132,32 @@ function melhoresDash(D, precos, armas, faixas) {
     else if (D && D.at) { st.textContent = 'Preços da DashSkins guardados neste navegador: ' + hora(D.at) + '.'; }
     else { st.textContent = 'Ainda sem preços da DashSkins neste navegador.'; }
   }
+  // Waxpeer ao vivo: a API dela aceita pedidos de qualquer site, então o painel busca o menor preço de agora
+  // e troca o valor que o robô gravou (o GitHub às vezes demora horas para rodar o robô).
+  (async () => {
+    const ws = document.getElementById('wax-status');
+    try {
+      const r = await fetch('https://api.waxpeer.com/v1/prices?game=csgo&minified=1', { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+      const j = await r.json();
+      const FW = /\| (Gamma Doppler|Doppler) (Phase \d|Ruby|Sapphire|Black Pearl|Emerald) \(/;
+      const wx = new Map();
+      for (const i of j.items || []) {
+        if (!(i.min > 0)) continue;
+        let b = i.name.replace(/\) - .+$/, ')'); const m = b.match(FW); if (m) b = b.replace(FW, '| ' + m[1] + ' (');
+        const v = i.min / 1000; if (!wx.has(b) || v < wx.get(b)) wx.set(b, v);
+      }
+      if (wx.size < 1000) throw new Error('lista curta');
+      const brl = (v, dolar) => (v != null && dolar ? Math.round(v * dolar * 1.06 * 100) / 100 : null);
+      const upd = (rows) => rows.map((x) => (x.mhn && x.dolar ? melhorDe(Object.assign({}, x, { wax_brl: brl(wx.get(x.mhn), x.dolar) })) : x));
+      for (const n of ['facas', 'armas']) { const d = dash.data(n); if (d.status === 'ok' && d.data) dash._set(n, { status: 'ok', data: upd(d.data) }); }
+      if (precos && precos.itens) {
+        for (const [n, pr] of Object.entries(precos.itens)) pr[1] = brl(wx.get(n), precos.rate) || 0;
+        dash._set('dash_top_facas', { status: 'ok', data: melhoresDash(D, precos, false, faixas) });
+        dash._set('dash_top_armas', { status: 'ok', data: melhoresDash(D, precos, true, faixas) });
+      }
+      if (ws) ws.textContent = '· Waxpeer ao vivo (' + new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) + ')';
+    } catch (e) { if (ws) ws.textContent = ''; }
+  })();
   const btn = document.getElementById('dash-btn'), ajuda = document.getElementById('dash-ajuda');
   if (btn && ajuda) btn.addEventListener('click', () => { ajuda.hidden = !ajuda.hidden; btn.setAttribute('aria-expanded', String(!ajuda.hidden)); });
   let w = innerWidth;
