@@ -623,7 +623,7 @@ window.dash = (() => {
         tr.appendChild(cell(fmt.format(f.dash_brl), 'fk-num'));
         tr.appendChild(cell(fmt.format(f.steam_brl), 'fk-num'));
         tr.appendChild(vsCell(f));
-        const o = f.outra, td = cell(o ? o[0] + ' · ' + fmt.format(o[1]) : 'a DashSkins é a mais barata');
+        const o = f.outra, td = cell(o ? o[0] + ' · ' + fmt.format(o[1]) : f.soDash ? 'não achei em outra loja' : 'a DashSkins é a mais barata');
         td.classList.add(o ? 'fk-neg' : 'fk-pos');
         tr.appendChild(td);
         const lk = document.createElement('td'); lk.className = 'fk-links'; const href = safe(f.link_dash);
@@ -1048,11 +1048,12 @@ function melhoresDash(D, precos, armas, faixas) {
     if (sWax && sDash && (sWax / sDash > 1.4 || sDash / sWax > 1.4)) continue; // preço da Steam duvidoso
     if (armas) { const f = fx.get(p.item); if (!f) continue; if ((f[0] != null && d[0] < f[0]) || (f[1] != null && d[0] > f[1]) || d[0] < 5) continue; }
     const r = d[0] / steam; if (r < 0.45) continue;
-    const outras = [['NeshaStore', pr[3]], ['Waxpeer', pr[1]], ['Market CSGO', pr[2]]].filter((x) => x[1] > 0 && x[1] < d[0]);
-    const outra = outras.length ? outras.reduce((a, c) => (c[1] < a[1] ? c : a)) : null;
+    const todas = [['NeshaStore', pr[3]], ['Waxpeer', pr[1]], ['Market CSGO', pr[2]]].filter((x) => x[1] > 0);
+    const outras = todas.filter((x) => x[1] < d[0]);
+    const outra = outras.length ? outras.reduce((a, c) => (c[1] < a[1] ? c : a)) : null, soDash = !todas.length;
     const skin = p.skin + (d[3] ? ' (' + d[3] + ')' : ''), temFase = /Doppler/.test(p.skin);
     out.push({ r, nome: (p.st ? 'StatTrak™ ' : p.sv ? 'Souvenir ' : '') + p.item + (p.skin === 'Vanilla' ? '' : ' | ' + skin), faca: p.item, skin,
-      desgaste: WEARF[p.wear] || 'Vanilla', dash_brl: d[0], melhor_brl: d[0], steam_brl: Math.round(steam * 100) / 100, outra,
+      desgaste: WEARF[p.wear] || 'Vanilla', dash_brl: d[0], melhor_brl: d[0], steam_brl: Math.round(steam * 100) / 100, outra, soDash,
       link_dash: 'https://dashskins.gg/?partialMarketHashName=' + encodeURIComponent(temFase ? n.replace(/ \([^)]*\)$/, '') : n) + '&sort=price-asc' });
   }
   out.sort((a, b) => a.r - b.r);
