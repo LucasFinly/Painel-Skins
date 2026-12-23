@@ -29,9 +29,15 @@
     async function pagina(q, arma) {
       let cursor = null, n = 0;
       for (let p = 0; p < 120; p++) {
-        const r = await fetch(API + 'item?pageSize=50&itemType=skin&sort=discount-desc' + q + (cursor ? '&cursorId=' + cursor : ''));
-        if (!r.ok) throw new Error('a DashSkins respondeu ' + r.status);
-        const j = await r.json(), page = j.page || [];
+        const url = API + 'item?pageSize=50&itemType=skin&sort=discount-desc' + q + (cursor ? '&cursorId=' + cursor : '');
+        let j = null, erro = null;
+        for (let t = 0; t < 4 && !j; t++) {
+          try { const r = await fetch(url); if (r.ok) j = await r.json(); else erro = 'a DashSkins respondeu ' + r.status; }
+          catch (e) { erro = e.message; }
+          if (!j) await new Promise((z) => setTimeout(z, 1500 * (t + 1)));
+        }
+        if (!j) throw new Error(erro || 'sem resposta');
+        const page = j.page || [];
         for (const i of page) { n++; lidos++; junta(i, arma); }
         msg('lendo os preços da DashSkins… ' + lidos + ' anúncios');
         cursor = j.cursorId;
