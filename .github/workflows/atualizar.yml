@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['data/dash.txt', 'config/armas.csv', 'scripts/coletar.mjs', 'index.html', 'dash.js', 'img/**', '.github/workflows/atualizar.yml']
+    paths: ['data/dash.txt', 'config/armas.csv', 'scripts/coletar.mjs', 'index.html', 'dash.js', 'painel-dash.user.js', 'img/**', '.github/workflows/atualizar.yml']
 permissions:
   contents: write
   pages: write
@@ -41,7 +41,7 @@ jobs:
       - name: Montar o site
         run: |
           mkdir -p _site
-          cp -r index.html dash.js img data config _site/
+          cp -r index.html dash.js painel-dash.user.js img data config _site/
       - uses: actions/configure-pages@v5
         with:
           enablement: true
