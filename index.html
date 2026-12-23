@@ -35,6 +35,7 @@ a { color: inherit; }
 .fk-dashbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); margin-top: var(--cds-gap-sm); }
 .fk-btn2 { font: inherit; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--color-ok); background: transparent; color: var(--color-ok); cursor: pointer; }
 .fk-btn2:focus-visible { outline: 2px solid var(--color-ok); outline-offset: 2px; }
+.fk-usd { display: block; font-size: 11px; color: var(--color-fg-muted); font-weight: 400; }
 .fk-dash-status { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .fk-dash-status.ok { color: var(--color-ok); }
 .fk-dash-status.bad { color: var(--color-bad); }
@@ -441,6 +442,16 @@ window.dash = (() => {
   const BRL2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const num1 = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const PCT = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + num1(v) + '%');
+  const FORA = ['Waxpeer', 'Market CSGO', 'CSFloat'];
+  const USD = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Preço como aparece na loja de fora, em dólar: o painel mostra em reais já com 6% de IOF e taxas.
+  const usdDe = (f, v) => (v != null && f.dolar ? v / (f.dolar * 1.06) : null);
+  function comUsd(td, f, loja, v) {
+    if (!FORA.includes(loja)) return td;
+    const u = usdDe(f, v); if (u == null) return td;
+    const sm = document.createElement('small'); sm.className = 'fk-usd'; sm.textContent = USD.format(u) + ' lá';
+    td.appendChild(sm); return td;
+  }
   const short = (f) => (f.stattrak === 'sim' ? 'ST ' : '') + f.faca.replace(' Knife', '') + ' | ' + f.skin.replace('Doppler (', 'Dop. (') + ' ' + (f.desgaste === 'Vanilla' ? '' : f.desgaste);
   // Menor preço em relação à Steam, em %: -30 quer dizer 30% mais barato que na Steam.
   const VS = (f) => (f && f.melhor_brl != null && f.steam_brl) ? Math.round((f.melhor_brl / f.steam_brl - 1) * 1000) / 10 : null;
@@ -551,7 +562,7 @@ window.dash = (() => {
       .filter((f) => f.destaque_ok && VS(f) != null)
       .sort((a, b) => VS(a) - VS(b))
       .slice(0, 20)
-      .map((f, i) => ({ pos: i + 1, id: f.id, nome: f.nome, faca: f.faca, skin: f.skin, desgaste: f.desgaste, melhor_onde: f.melhor_onde, melhor_brl: f.melhor_brl, vs_steam_pct: VS(f), dash_brl: f.dash_brl, economia_brl: f.economia_brl, var_30d: f.var_30d, var_1y: f.var_1y, vendas_csfloat: f.vendas_csfloat, melhor_link: f.melhor_link, steam_brl: f.steam_brl, sinal: f.sinal }))
+      .map((f, i) => ({ pos: i + 1, id: f.id, nome: f.nome, faca: f.faca, skin: f.skin, desgaste: f.desgaste, melhor_onde: f.melhor_onde, melhor_brl: f.melhor_brl, vs_steam_pct: VS(f), dash_brl: f.dash_brl, dolar: f.dolar, economia_brl: f.economia_brl, var_30d: f.var_30d, var_1y: f.var_1y, vendas_csfloat: f.vendas_csfloat, melhor_link: f.melhor_link, steam_brl: f.steam_brl, sinal: f.sinal }))
   });
   function dest(name, field, fmt, color) {
     dash.draw(name, (el) => {
@@ -567,7 +578,12 @@ window.dash = (() => {
   const signColor = (v) => v > 0 ? 'var(--color-ok)' : v < 0 ? 'var(--color-bad)' : '';
   dest('dest-nome', 'nome', txt);
   dest('dest-desgaste', 'desgaste', txt);
-  dest('dest-onde', 'melhor_onde', txt);
+  dash.draw('dest-onde', (el) => {
+    const r = dash.data('negocios');
+    if (r.status !== 'ok' || !r.data || !r.data.length) { el.textContent = '—'; return; }
+    const f = r.data[0], u = FORA.includes(f.melhor_onde) ? usdDe(f, f.melhor_brl) : null;
+    el.textContent = f.melhor_onde + (u != null ? ' (lá aparece ' + USD.format(u) + ')' : '');
+  });
   dest('dest-preco', 'melhor_brl', (v) => BRL.format(v));
   dest('dest-steam', 'steam_brl', (v) => BRL.format(v));
   dest('dest-vs', 'vs_steam_pct', PCT, (v) => v <= 0 ? 'var(--color-ok)' : 'var(--color-bad)');
@@ -596,7 +612,7 @@ window.dash = (() => {
       tr.appendChild(nameCell(f, 64));
       tr.appendChild(cell(f.desgaste));
       tr.appendChild(cell(f.melhor_onde));
-      tr.appendChild(cell(BRL.format(f.melhor_brl), 'fk-num'));
+      tr.appendChild(comUsd(cell(BRL.format(f.melhor_brl), 'fk-num'), f, f.melhor_onde, f.melhor_brl));
       tr.appendChild(cell(f.steam_brl != null ? BRL.format(f.steam_brl) : '—', 'fk-num'));
       tr.appendChild(vsCell(f));
       tr.appendChild(cell(f.dash_brl != null ? BRL.format(f.dash_brl) : '—', 'fk-num'));
@@ -745,7 +761,8 @@ window.dash = (() => {
       const v = f[campo], td = cell(v != null ? fmt(v) : '—', 'fk-num');
       if (loja === f.melhor_onde && v != null) td.classList.add('fk-best');
       if (loja === 'NeshaStore' && v != null && f.nesha_obs) td.title = f.nesha_obs;
-      if ((loja === 'Waxpeer' || loja === 'Market CSGO' || loja === 'CSFloat') && v != null) td.title = 'Com 6% de IOF e taxas' + (loja === 'CSFloat' && f.csf_float != null ? ' · float ' + f.csf_float.toLocaleString('pt-BR', { minimumFractionDigits: 3 }) : '');
+      if (FORA.includes(loja) && v != null) comUsd(td, f, loja, v);
+      if ((loja === 'Waxpeer' || loja === 'Market CSGO' || loja === 'CSFloat') && v != null) td.title = 'Na loja: ' + USD.format(usdDe(f, v)) + ' · aqui em reais com 6% de IOF e taxas' + (loja === 'CSFloat' && f.csf_float != null ? ' · float ' + f.csf_float.toLocaleString('pt-BR', { minimumFractionDigits: 3 }) : '');
       tr.appendChild(td);
     }
   }
@@ -781,7 +798,7 @@ window.dash = (() => {
       tr.appendChild(nameCell(f, 64));
       tr.appendChild(cell(f.desgaste + (f.float != null ? ' · ' + f.float.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '')));
       const onde = cell(f.melhor_onde || '—'); onde.className = 'fk-best'; tr.appendChild(onde);
-      tr.appendChild(cell(BRL.format(f.melhor_brl), 'fk-num'));
+      tr.appendChild(comUsd(cell(BRL.format(f.melhor_brl), 'fk-num'), f, f.melhor_onde, f.melhor_brl));
       tr.appendChild(cell(f.steam_brl != null ? BRL.format(f.steam_brl) : '—', 'fk-num'));
       tr.appendChild(vsCell(f));
       lojaCells(tr, f, (v) => BRL.format(v));
@@ -853,7 +870,7 @@ window.dash = (() => {
       .filter((f) => f.destaque_ok && VS(f) != null)
       .sort((a, b) => VS(a) - VS(b))
       .slice(0, 20)
-      .map((f, i) => ({ pos: i + 1, id: f.id, nome: f.nome, faca: f.faca, skin: f.skin, desgaste: f.desgaste, melhor_onde: f.melhor_onde, melhor_brl: f.melhor_brl, vs_steam_pct: VS(f), dash_brl: f.dash_brl, economia_brl: f.economia_brl, var_30d: f.var_30d, var_1y: f.var_1y, vendas_csfloat: f.vendas_csfloat, melhor_link: f.melhor_link, steam_brl: f.steam_brl, sinal: f.sinal, avisos: AVISO(f) }))
+      .map((f, i) => ({ pos: i + 1, id: f.id, nome: f.nome, faca: f.faca, skin: f.skin, desgaste: f.desgaste, melhor_onde: f.melhor_onde, melhor_brl: f.melhor_brl, vs_steam_pct: VS(f), dash_brl: f.dash_brl, dolar: f.dolar, economia_brl: f.economia_brl, var_30d: f.var_30d, var_1y: f.var_1y, vendas_csfloat: f.vendas_csfloat, melhor_link: f.melhor_link, steam_brl: f.steam_brl, sinal: f.sinal, avisos: AVISO(f) }))
   });
   function adest(name, field, fmt, color) {
     dash.draw(name, (el) => {
@@ -867,7 +884,12 @@ window.dash = (() => {
   }
   adest('a-dest-nome', 'nome', txt);
   adest('a-dest-desgaste', 'desgaste', txt);
-  adest('a-dest-onde', 'melhor_onde', txt);
+  dash.draw('a-dest-onde', (el) => {
+    const r = dash.data('armas_negocios');
+    if (r.status !== 'ok' || !r.data || !r.data.length) { el.textContent = '—'; return; }
+    const f = r.data[0], u = FORA.includes(f.melhor_onde) ? usdDe(f, f.melhor_brl) : null;
+    el.textContent = f.melhor_onde + (u != null ? ' (lá aparece ' + USD.format(u) + ')' : '');
+  });
   adest('a-dest-preco', 'melhor_brl', (v) => BRL2.format(v));
   adest('a-dest-steam', 'steam_brl', (v) => BRL2.format(v));
   adest('a-dest-vs', 'vs_steam_pct', PCT, (v) => v <= 0 ? 'var(--color-ok)' : 'var(--color-bad)');
@@ -900,7 +922,7 @@ window.dash = (() => {
       tr.appendChild(nameCell(f, 64, true));
       tr.appendChild(cell(f.desgaste));
       tr.appendChild(cell(f.melhor_onde));
-      tr.appendChild(cell(BRL2.format(f.melhor_brl), 'fk-num'));
+      tr.appendChild(comUsd(cell(BRL2.format(f.melhor_brl), 'fk-num'), f, f.melhor_onde, f.melhor_brl));
       tr.appendChild(cell(f.steam_brl != null ? BRL2.format(f.steam_brl) : '—', 'fk-num'));
       tr.appendChild(vsCell(f));
       tr.appendChild(cell(f.dash_brl != null ? BRL2.format(f.dash_brl) : '—', 'fk-num'));
@@ -932,7 +954,7 @@ window.dash = (() => {
       tr.appendChild(nameCell(f, 64, true));
       tr.appendChild(cell(f.desgaste));
       const onde = cell(f.melhor_onde || '—'); onde.className = 'fk-best'; tr.appendChild(onde);
-      tr.appendChild(cell(BRL2.format(f.melhor_brl), 'fk-num'));
+      tr.appendChild(comUsd(cell(BRL2.format(f.melhor_brl), 'fk-num'), f, f.melhor_onde, f.melhor_brl));
       tr.appendChild(cell(f.steam_brl != null ? BRL2.format(f.steam_brl) : '—', 'fk-num'));
       tr.appendChild(vsCell(f));
       lojaCells(tr, f, (v) => BRL2.format(v));
