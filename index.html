@@ -449,6 +449,7 @@ window.dash = (() => {
       <li>Os anúncios da CSFloat são lidos com uma chave de API da sua conta, guardada nos segredos do GitHub (CSFLOAT_KEY). Sem a chave, a coluna da CSFloat fica vazia. Skinport e CS.Money bloqueiam a leitura automática e ficam de fora.</li>
       <li>30 dias e 1 ano mostram quanto o preço de venda na CSFloat subiu ou caiu nesse período. Esse histórico é lido uma vez por dia; os preços e anúncios, a cada hora. Os links da DashSkins e da NeshaStore abrem todos os anúncios da skin, do mais barato para o mais caro.</li>
       <li>Case Hardened, Marble Fade e Fade variam muito com o padrão. A Steam, a Waxpeer e o Market CSGO não separam as fases do Doppler: nele o painel compara o mais barato de qualquer fase, e a fase aparece quando a loja mais barata informa.</li>
+      <li>Ao lado do desgaste aparece o float do anúncio mais barato e se ele é bom ou ruim para aquele desgaste (ex.: “float alto, quase WW”), quando a loja informa o float (DashSkins, NeshaStore e CSFloat; Waxpeer e Market CSGO não informam). Skins que caíram 15% ou mais em 30 dias ficam fora do destaque e dos melhores negócios, com o aviso “preço caindo”.</li>
       <li>Confira o anúncio antes de comprar: anúncio barato pode ser vendido em minutos. Isto não é recomendação de investimento.</li>
     </ul>
   </details>
@@ -459,6 +460,25 @@ window.dash = (() => {
   const BRL2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const num1 = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const PCT = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + num1(v) + '%');
+  // Float do anúncio mais barato dentro da faixa do desgaste (e da faixa possível daquela skin)
+  const WEAR_R = { FN: [0, 0.07, 'MW'], MW: [0.07, 0.15, 'FT'], FT: [0.15, 0.38, 'WW'], WW: [0.38, 0.45, 'BS'], BS: [0.45, 1, null] };
+  const floatDoMelhor = (f) => (f.melhor_onde === 'DashSkins' ? f.float : f.melhor_onde === 'NeshaStore' ? f.nesha_float : f.melhor_onde === 'CSFloat' ? f.csf_float : null);
+  function floatInfo(f, fl) {
+    const w = WEAR_R[f.desgaste]; if (!w || fl == null) return null;
+    const caps = (window.__floats || {})[f.faca + ' | ' + String(f.skin).replace(/ \((Phase \d|Ruby|Sapphire|Black Pearl|Emerald)\)$/, '')];
+    const lo = Math.max(w[0], caps ? caps[0] : 0), hi = Math.min(w[1], caps ? caps[1] : 1);
+    if (!(hi > lo)) return null;
+    const pos = (fl - lo) / (hi - lo);
+    if (pos <= 0.2) return { t: 'float baixo, bom', c: 'fk-pos' };
+    if (pos >= 0.8) return { t: w[2] ? 'float alto, quase ' + w[2] : 'float muito alto', c: 'fk-neg' };
+    return { t: 'float médio', c: '' };
+  }
+  function desgCell(f, fl) {
+    const td = cell(f.desgaste + (fl != null ? ' · ' + fl.toLocaleString('pt-BR', { maximumFractionDigits: 3 }) : ''));
+    const i = floatInfo(f, fl);
+    if (i) { const sm = document.createElement('small'); sm.className = 'fk-usd ' + i.c; sm.textContent = i.t; td.appendChild(sm); }
+    return td;
+  }
   const FORA = ['Waxpeer', 'Market CSGO', 'CSFloat'];
   const USD = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // Preço como aparece na loja de fora, em dólar: o painel mostra em reais já com 6% de IOF e taxas.
@@ -579,7 +599,7 @@ window.dash = (() => {
       .filter((f) => f.destaque_ok && VS(f) != null)
       .sort((a, b) => VS(a) - VS(b))
       .slice(0, 20)
-      .map((f, i) => ({ pos: i + 1, id: f.id, nome: f.nome, faca: f.faca, skin: f.skin, desgaste: f.desgaste, melhor_onde: f.melhor_onde, melhor_brl: f.melhor_brl, vs_steam_pct: VS(f), dash_brl: f.dash_brl, dolar: f.dolar, economia_brl: f.economia_brl, var_30d: f.var_30d, var_1y: f.var_1y, vendas_csfloat: f.vendas_csfloat, melhor_link: f.melhor_link, steam_brl: f.steam_brl, sinal: f.sinal }))
+      .map((f, i) => ({ pos: i + 1, id: f.id, nome: f.nome, faca: f.faca, skin: f.skin, desgaste: f.desgaste, melhor_onde: f.melhor_onde, melhor_brl: f.melhor_brl, vs_steam_pct: VS(f), dash_brl: f.dash_brl, dolar: f.dolar, float: f.float, nesha_float: f.nesha_float, csf_float: f.csf_float, economia_brl: f.economia_brl, var_30d: f.var_30d, var_1y: f.var_1y, vendas_csfloat: f.vendas_csfloat, melhor_link: f.melhor_link, steam_brl: f.steam_brl, sinal: f.sinal }))
   });
   function dest(name, field, fmt, color) {
     dash.draw(name, (el) => {
@@ -627,7 +647,7 @@ window.dash = (() => {
       const tr = document.createElement('tr'); tr.dataset.key = f.id;
       tr.appendChild(cell(String(f.pos), 'fk-num'));
       tr.appendChild(nameCell(f, 64));
-      tr.appendChild(cell(f.desgaste));
+      tr.appendChild(desgCell(f, floatDoMelhor(f)));
       tr.appendChild(cell(f.melhor_onde));
       tr.appendChild(comUsd(cell(BRL.format(f.melhor_brl), 'fk-num'), f, f.melhor_onde, f.melhor_brl));
       tr.appendChild(cell(f.steam_brl != null ? BRL.format(f.steam_brl) : '—', 'fk-num'));
@@ -652,7 +672,7 @@ window.dash = (() => {
         const tr = document.createElement('tr');
         tr.appendChild(cell(String(i + 1), 'fk-num'));
         tr.appendChild(nameCell(f, 64, arma));
-        tr.appendChild(cell(f.desgaste));
+        tr.appendChild(desgCell(f, f.float));
         tr.appendChild(cell(fmt.format(f.dash_brl), 'fk-num'));
         tr.appendChild(cell(fmt.format(f.steam_brl), 'fk-num'));
         tr.appendChild(vsCell(f));
@@ -778,6 +798,7 @@ window.dash = (() => {
       const v = f[campo], td = cell(v != null ? fmt(v) : '—', 'fk-num');
       if (loja === f.melhor_onde && v != null) td.classList.add('fk-best');
       if (loja === 'NeshaStore' && v != null && f.nesha_obs) td.title = f.nesha_obs;
+      if (loja === 'NeshaStore' && v != null && f.nesha_trava_dias > 0) { const sm = document.createElement('small'); sm.className = 'fk-usd fk-neg'; sm.textContent = 'trava ' + f.nesha_trava_dias + ' dia(s)'; td.appendChild(sm); }
       if (FORA.includes(loja) && v != null) comUsd(td, f, loja, v);
       if ((loja === 'Waxpeer' || loja === 'Market CSGO' || loja === 'CSFloat') && v != null) td.title = 'Na loja: ' + USD.format(usdDe(f, v)) + ' · aqui em reais com 6% de IOF e taxas' + (loja === 'CSFloat' && f.csf_float != null ? ' · float ' + f.csf_float.toLocaleString('pt-BR', { minimumFractionDigits: 3 }) : '');
       tr.appendChild(td);
@@ -813,7 +834,7 @@ window.dash = (() => {
       const tr = document.createElement('tr');
       tr.dataset.key = f.id;
       tr.appendChild(nameCell(f, 64));
-      tr.appendChild(cell(f.desgaste + (f.float != null ? ' · ' + f.float.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '')));
+      tr.appendChild(desgCell(f, floatDoMelhor(f)));
       const onde = cell(f.melhor_onde || '—'); onde.className = 'fk-best'; tr.appendChild(onde);
       tr.appendChild(comUsd(cell(BRL.format(f.melhor_brl), 'fk-num'), f, f.melhor_onde, f.melhor_brl));
       tr.appendChild(cell(f.steam_brl != null ? BRL.format(f.steam_brl) : '—', 'fk-num'));
@@ -887,7 +908,7 @@ window.dash = (() => {
       .filter((f) => f.destaque_ok && VS(f) != null)
       .sort((a, b) => VS(a) - VS(b))
       .slice(0, 20)
-      .map((f, i) => ({ pos: i + 1, id: f.id, nome: f.nome, faca: f.faca, skin: f.skin, desgaste: f.desgaste, melhor_onde: f.melhor_onde, melhor_brl: f.melhor_brl, vs_steam_pct: VS(f), dash_brl: f.dash_brl, dolar: f.dolar, economia_brl: f.economia_brl, var_30d: f.var_30d, var_1y: f.var_1y, vendas_csfloat: f.vendas_csfloat, melhor_link: f.melhor_link, steam_brl: f.steam_brl, sinal: f.sinal, avisos: AVISO(f) }))
+      .map((f, i) => ({ pos: i + 1, id: f.id, nome: f.nome, faca: f.faca, skin: f.skin, desgaste: f.desgaste, melhor_onde: f.melhor_onde, melhor_brl: f.melhor_brl, vs_steam_pct: VS(f), dash_brl: f.dash_brl, dolar: f.dolar, float: f.float, nesha_float: f.nesha_float, csf_float: f.csf_float, economia_brl: f.economia_brl, var_30d: f.var_30d, var_1y: f.var_1y, vendas_csfloat: f.vendas_csfloat, melhor_link: f.melhor_link, steam_brl: f.steam_brl, sinal: f.sinal, avisos: AVISO(f) }))
   });
   function adest(name, field, fmt, color) {
     dash.draw(name, (el) => {
@@ -937,7 +958,7 @@ window.dash = (() => {
       const tr = document.createElement('tr'); tr.dataset.key = f.id;
       tr.appendChild(cell(String(f.pos), 'fk-num'));
       tr.appendChild(nameCell(f, 64, true));
-      tr.appendChild(cell(f.desgaste));
+      tr.appendChild(desgCell(f, floatDoMelhor(f)));
       tr.appendChild(cell(f.melhor_onde));
       tr.appendChild(comUsd(cell(BRL2.format(f.melhor_brl), 'fk-num'), f, f.melhor_onde, f.melhor_brl));
       tr.appendChild(cell(f.steam_brl != null ? BRL2.format(f.steam_brl) : '—', 'fk-num'));
@@ -969,7 +990,7 @@ window.dash = (() => {
       const tr = document.createElement('tr');
       tr.dataset.key = f.id;
       tr.appendChild(nameCell(f, 64, true));
-      tr.appendChild(cell(f.desgaste));
+      tr.appendChild(desgCell(f, floatDoMelhor(f)));
       const onde = cell(f.melhor_onde || '—'); onde.className = 'fk-best'; tr.appendChild(onde);
       tr.appendChild(comUsd(cell(BRL2.format(f.melhor_brl), 'fk-num'), f, f.melhor_onde, f.melhor_brl));
       tr.appendChild(cell(f.steam_brl != null ? BRL2.format(f.steam_brl) : '—', 'fk-num'));
@@ -1087,12 +1108,13 @@ function melhoresDash(D, precos, armas, faixas) {
     if (sWax && sDash && (sWax / sDash > 1.4 || sDash / sWax > 1.4)) continue; // preço da Steam duvidoso
     if (armas) { const f = fx.get(p.item); if (!f) continue; if ((f[0] != null && d[0] < f[0]) || (f[1] != null && d[0] > f[1]) || d[0] < 5) continue; }
     const r = d[0] / steam; if (r < 0.45) continue;
+    if (pr[5] != null && pr[5] <= -15) continue; // preço caindo muito: fica fora do topo
     const todas = [['NeshaStore', pr[3]], ['Waxpeer', pr[1]], ['Market CSGO', pr[2]]].filter((x) => x[1] > 0);
     const outras = todas.filter((x) => x[1] < d[0]);
     const outra = outras.length ? outras.reduce((a, c) => (c[1] < a[1] ? c : a)) : null, soDash = !todas.length;
     const skin = p.skin + (d[3] ? ' (' + d[3] + ')' : ''), temFase = /Doppler/.test(p.skin);
     out.push({ r, nome: (p.st ? 'StatTrak™ ' : p.sv ? 'Souvenir ' : '') + p.item + (p.skin === 'Vanilla' ? '' : ' | ' + skin), faca: p.item, skin,
-      desgaste: WEARF[p.wear] || 'Vanilla', dash_brl: d[0], melhor_brl: d[0], steam_brl: Math.round(steam * 100) / 100, outra, soDash,
+      desgaste: WEARF[p.wear] || 'Vanilla', float: d[1] === '' ? null : d[1], dash_brl: d[0], melhor_brl: d[0], steam_brl: Math.round(steam * 100) / 100, outra, soDash,
       link_dash: 'https://dashskins.gg/?partialMarketHashName=' + encodeURIComponent(temFase ? n.replace(/ \([^)]*\)$/, '') : n) + '&sort=price-asc' });
   }
   out.sort((a, b) => a.r - b.r);
@@ -1124,6 +1146,7 @@ function melhoresDash(D, precos, armas, faixas) {
   if (voltouDaDash) history.replaceState(null, '', location.pathname);
   if (!D) { try { D = JSON.parse(localStorage.getItem('painelDash') || 'null'); } catch (e) { D = null; } }
   const pega = async (f) => { const r = await fetch('data/' + f + '?t=' + t, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  try { window.__floats = await (await fetch('config/floats.json')).json(); } catch (e) { window.__floats = {}; }
   let precos = null;
   if (D) { try { precos = await pega('precos.json'); } catch (e) {} }
   let faixas = [];

@@ -276,6 +276,8 @@ function linha(n, kind) {
   const stk = onde === 'DashSkins' ? d?.stk : onde === 'NeshaStore' ? ne?.stk : 0;
   if (armas && stk) avisos.push('tem ' + stk + ' adesivo(s), que podem valer mais');
   if (p.sv) avisos.push('Souvenir');
+  const caindo = v30 != null && v30 <= -15;
+  if (caindo) avisos.push('preço caindo: ' + String(v30).replace('.', ',') + '% em 30 dias');
   const busca = encodeURIComponent(n);
   const buscaDash = temFase ? n.replace(/ \([^)]*\)$/, '') : n;
   const links = {
@@ -302,7 +304,7 @@ function linha(n, kind) {
     var_30d: v30, var_1y: v1y,
     tendencia: v30 == null ? 'Sem dado' : v30 > 3 ? 'Valorizando' : v30 < -3 ? 'Desvalorizando' : 'Estável',
     avisos: avisos.join(', '),
-    destaque_ok: !!(justo && fairN >= 5 && !pattern && !incerto && (!armas || melhor >= 5)),
+    destaque_ok: !!(justo && fairN >= 5 && !pattern && !incerto && !caindo && (!armas || melhor >= 5)),
     melhor_link: links[onde], link_dash: links.DashSkins, link_nesha: links.NeshaStore, link_csf: links.CSFloat, link_wax: links.Waxpeer, link_tm: links['Market CSGO'],
     link_steam: 'https://steamcommunity.com/market/listings/730/' + busca,
     faixa_min: faixa ? faixa[0] : undefined, faixa_max: faixa ? faixa[1] : undefined,
@@ -327,7 +329,8 @@ for (const n of todos) {
   if (!faca) { if (n.startsWith('★')) continue; const p = parse(n); if (!p || !ARMAS.has(p.item)) continue; }
   const st = steamBRL(n); if (!st) continue;
   const w = wax.get(n), t = tm.get(n), ne = nesha.get(n);
-  precos[n] = [st, w && w.min ? r2(w.min * rate * F) : 0, t ? r2(t[0] * rate * F) : 0, ne ? ne.p : 0, ne ? ne.path : ''];
+  const hc = cache[n], v30 = hc && hc.fair && hc.p30 ? pct(hc.fair, hc.p30) : null;
+  precos[n] = [st, w && w.min ? r2(w.min * rate * F) : 0, t ? r2(t[0] * rate * F) : 0, ne ? ne.p : 0, ne ? ne.path : '', v30, ne ? ne.lock : 0];
 }
 fs.writeFileSync('data/precos.json', JSON.stringify({ atualizado_em: iso, rate, itens: precos }));
 
