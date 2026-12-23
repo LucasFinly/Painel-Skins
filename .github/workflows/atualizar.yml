@@ -1,8 +1,9 @@
 name: Atualizar preços
 on:
   schedule:
-    # De hora em hora, das 9h às 23h de Brasília (12h às 2h UTC)
-    - cron: '20 0-2,12-23 * * *'
+    # A cada 15 minutos, o dia todo. O GitHub atrasa ou pula horários agendados quando está cheio,
+    # então pedir mais vezes garante pelo menos uma atualização por hora, na prática.
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
   push:
     branches: [main]

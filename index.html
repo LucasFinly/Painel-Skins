@@ -136,7 +136,7 @@ window.dash = (() => {
 <div class="fk">
   <header id="topo">
     <h1 class="fk-title">Facas e armas: onde está mais barato</h1>
-    <p class="fk-updated">Preços de <span data-draw="kpi-data">—</span> · DashSkins de <span data-draw="kpi-dash">—</span> · dólar a R$ <span data-draw="kpi-dolar" data-source="resumo" data-field="dolar" data-row="0">—</span> · atualiza sozinho de hora em hora, das 9h às 23h</p>
+    <p class="fk-updated">Preços de <span data-draw="kpi-data">—</span> · DashSkins de <span data-draw="kpi-dash">—</span> · dólar a R$ <span data-draw="kpi-dolar" data-source="resumo" data-field="dolar" data-row="0">—</span> · as outras lojas atualizam sozinhas ao longo do dia</p>
     <div class="fk-dashbar">
       <button type="button" id="dash-btn" class="fk-btn2" aria-expanded="false" aria-controls="dash-ajuda">Atualizar preços da DashSkins agora</button>
     </div>
@@ -149,7 +149,7 @@ window.dash = (() => {
         <li>Quando quiser ver os preços de agora, abra a <a href="https://dashskins.gg/" target="_blank" rel="noopener">DashSkins</a> e, com a página dela aberta na frente, clique uma vez (clique normal) no favorito <b>Atualizar Dash</b>. Num quadro no canto da tela aparece “lendo os preços da DashSkins…”.</li>
         <li>Em uns 20 segundos você volta para cá com os preços da DashSkins atualizados.</li>
       </ol>
-      <p class="fk-note">Se abrir uma aba “about:blank#blocked”, o favorito foi clicado numa aba vazia ou com Ctrl/botão do meio: o Chrome não roda favoritos assim. Feche essa aba, vá para a aba da DashSkins e clique de novo. Esses preços ficam guardados só neste navegador; as outras lojas continuam atualizando sozinhas de hora em hora.</p>
+      <p class="fk-note">Se abrir uma aba “about:blank#blocked”, o favorito foi clicado numa aba vazia ou com Ctrl/botão do meio: o Chrome não roda favoritos assim. Feche essa aba, vá para a aba da DashSkins e clique de novo. Esses preços ficam guardados só neste navegador. O botão atualiza só a DashSkins; as outras lojas o robô do GitHub atualiza sozinho ao longo do dia.</p>
     </div>
     <div class="fk-tabs" role="tablist" aria-label="Escolha o que ver">
       <button type="button" role="tab" id="tab-facas" aria-controls="grupo-facas" aria-selected="true">Facas</button>
@@ -379,7 +379,7 @@ window.dash = (() => {
   <details class="fk-card fk-details" id="como-calculado">
     <summary>Como os números foram calculados</summary>
     <ul>
-      <li>De hora em hora (das 9h às 23h), um robô do GitHub lê o estoque da NeshaStore, o menor preço de cada item na Waxpeer e no Market CSGO e o preço da Steam (que vem da Waxpeer). Dos itens escolhidos, ele também pega o histórico de vendas e o anúncio mais barato da CSFloat. Isso roda de graça nos servidores do GitHub, com o PC desligado.</li>
+      <li>Ao longo do dia (o robô tenta a cada 15 minutos; o GitHub às vezes atrasa), um robô do GitHub lê o estoque da NeshaStore, o menor preço de cada item na Waxpeer e no Market CSGO e o preço da Steam (que vem da Waxpeer). Dos itens escolhidos, ele também pega o histórico de vendas e o anúncio mais barato da CSFloat. Isso roda de graça nos servidores do GitHub, com o PC desligado.</li>
       <li>A DashSkins bloqueia robôs em servidor, então os preços dela entram pelo botão “Atualizar Dash”: um favorito do navegador que lê a DashSkins no seu computador e volta para cá. Esses preços ficam guardados no seu navegador, e a hora deles aparece no topo. Quando você atualiza, o painel também mostra itens que estão baratos na DashSkins e não estavam na lista do robô (marcados com “só achei barata na DashSkins”).</li>
       <li>Das facas, entram as 100 que estão mais baratas em relação à Steam na loja mais barata.</li>
       <li>Para as armas, vale o arquivo armas.csv no GitHub: só as armas listadas lá e só com o menor preço dentro da faixa de cada uma. De cada arma entram as 10 que estão mais baratas em relação à Steam.</li>
