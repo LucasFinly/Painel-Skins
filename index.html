@@ -203,6 +203,25 @@ window.dash = (() => {
       </table>
     </div>
   </section>
+  <section class="fk-card" id="dash-top-card">
+    <h2 class="fk-h2">As 20 melhores na DashSkins</h2>
+    <p class="fk-note">Só o preço da DashSkins (em real, com Pix) contra a Steam, com os preços que você trouxe pelo botão lá em cima. A coluna “Mais barata fora” mostra se outra loja tem a mesma skin por menos (as de fora já com 6% de IOF e taxas). Aqui não tem o filtro de vendas da CSFloat: se for revender, confira se a skin vende. Ficam de fora as que dependem do padrão (Case Hardened, Fade, Marble Fade).</p>
+    <div class="fk-tablewrap">
+      <table class="fk-table">
+        <thead><tr>
+          <th class="fk-num">#</th>
+          <th>Faca</th>
+          <th>Desgaste</th>
+          <th class="fk-num">DashSkins</th>
+          <th class="fk-num">Steam</th>
+          <th class="fk-num">vs Steam</th>
+          <th>Mais barata fora</th>
+          <th>Link</th>
+        </tr></thead>
+        <tbody data-draw="dash-top"></tbody>
+      </table>
+    </div>
+  </section>
 
   <section class="fk-cards" id="resumo-cards">
     <div class="fk-card" id="card-fora" data-embeddable>
@@ -341,6 +360,25 @@ window.dash = (() => {
           <th>Link</th>
         </tr></thead>
         <tbody data-draw="a-top5"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="fk-card" id="a-dash-top-card">
+    <h2 class="fk-h2">As 20 melhores na DashSkins</h2>
+    <p class="fk-note">Só o preço da DashSkins (em real, com Pix) contra a Steam, com os preços que você trouxe pelo botão lá em cima. A coluna “Mais barata fora” mostra se outra loja tem a mesma skin por menos (as de fora já com 6% de IOF e taxas). Aqui não tem o filtro de vendas da CSFloat: se for revender, confira se a skin vende. Só armas da sua tabela, dentro da faixa de preço, até 3 de cada.</p>
+    <div class="fk-tablewrap">
+      <table class="fk-table">
+        <thead><tr>
+          <th class="fk-num">#</th>
+          <th>Arma</th>
+          <th>Desgaste</th>
+          <th class="fk-num">DashSkins</th>
+          <th class="fk-num">Steam</th>
+          <th class="fk-num">vs Steam</th>
+          <th>Mais barata fora</th>
+          <th>Link</th>
+        </tr></thead>
+        <tbody data-draw="a-dash-top"></tbody>
       </table>
     </div>
   </section>
@@ -569,6 +607,34 @@ window.dash = (() => {
       return tr;
     }));
   });
+
+  // As 20 melhores só pelo preço da DashSkins (montadas no carregador com os preços trazidos pelo botão)
+  function dashTop(name, kind, fmt, arma) {
+    dash.draw(name, (tb) => {
+      const r = dash.data(kind);
+      const msg = (t) => { const tr = document.createElement('tr'); const td = cell(t); td.colSpan = 8; tr.appendChild(td); tb.replaceChildren(tr); };
+      if (r.status === 'loading') return msg('Carregando…');
+      if (r.status !== 'ok' || !r.data || !r.data.length) return msg('Clique em “Atualizar preços da DashSkins agora”, lá em cima, para ver as melhores da DashSkins.');
+      tb.replaceChildren(...r.data.map((f, i) => {
+        const tr = document.createElement('tr');
+        tr.appendChild(cell(String(i + 1), 'fk-num'));
+        tr.appendChild(nameCell(f, 64, arma));
+        tr.appendChild(cell(f.desgaste));
+        tr.appendChild(cell(fmt.format(f.dash_brl), 'fk-num'));
+        tr.appendChild(cell(fmt.format(f.steam_brl), 'fk-num'));
+        tr.appendChild(vsCell(f));
+        const o = f.outra, td = cell(o ? o[0] + ' · ' + fmt.format(o[1]) : 'a DashSkins é a mais barata');
+        td.classList.add(o ? 'fk-neg' : 'fk-pos');
+        tr.appendChild(td);
+        const lk = document.createElement('td'); lk.className = 'fk-links'; const href = safe(f.link_dash);
+        if (href) { const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ver na Dash'; lk.appendChild(a); }
+        tr.appendChild(lk);
+        return tr;
+      }));
+    });
+  }
+  dashTop('dash-top', 'dash_top_facas', BRL, false);
+  dashTop('a-dash-top', 'dash_top_armas', BRL2, true);
 
   function tipLines(f) {
     return [
@@ -966,6 +1032,35 @@ function aplicaDash(rows, D, armas, precos, faixas) {
   }
   return out;
 }
+function melhoresDash(D, precos, armas, faixas) {
+  if (!D || !D.itens) return [];
+  const rate = (precos && precos.rate) || D.rate;
+  const fx = new Map((faixas || []).map(([a, lo, hi]) => [a, [lo, hi]]));
+  const out = [];
+  for (const [n, d] of Object.entries(D.itens)) {
+    if (!!d[5] !== armas) continue;
+    if (!armas && /Gloves|Hand Wraps/.test(n)) continue;
+    const p = parseNome(n); if (!p) continue;
+    if (['Case Hardened', 'Marble Fade', 'Fade'].some((x) => p.skin.includes(x))) continue;
+    const pr = (precos && precos.itens && precos.itens[n]) || [];
+    const sDash = d[4] ? d[4] * rate : null, sWax = pr[0] || null;
+    const steam = sWax || sDash; if (!steam) continue;
+    if (sWax && sDash && (sWax / sDash > 1.4 || sDash / sWax > 1.4)) continue; // preço da Steam duvidoso
+    if (armas) { const f = fx.get(p.item); if (!f) continue; if ((f[0] != null && d[0] < f[0]) || (f[1] != null && d[0] > f[1]) || d[0] < 5) continue; }
+    const r = d[0] / steam; if (r < 0.45) continue;
+    const outras = [['NeshaStore', pr[3]], ['Waxpeer', pr[1]], ['Market CSGO', pr[2]]].filter((x) => x[1] > 0 && x[1] < d[0]);
+    const outra = outras.length ? outras.reduce((a, c) => (c[1] < a[1] ? c : a)) : null;
+    const skin = p.skin + (d[3] ? ' (' + d[3] + ')' : ''), temFase = /Doppler/.test(p.skin);
+    out.push({ r, nome: (p.st ? 'StatTrak™ ' : p.sv ? 'Souvenir ' : '') + p.item + (p.skin === 'Vanilla' ? '' : ' | ' + skin), faca: p.item, skin,
+      desgaste: WEARF[p.wear] || 'Vanilla', dash_brl: d[0], melhor_brl: d[0], steam_brl: Math.round(steam * 100) / 100, outra,
+      link_dash: 'https://dashskins.gg/?partialMarketHashName=' + encodeURIComponent(temFase ? n.replace(/ \([^)]*\)$/, '') : n) + '&sort=price-asc' });
+  }
+  out.sort((a, b) => a.r - b.r);
+  if (!armas) return out.slice(0, 20);
+  const cont = {}, res = [];
+  for (const o of out) { cont[o.faca] = (cont[o.faca] || 0) + 1; if (cont[o.faca] <= 3) res.push(o); if (res.length >= 20) break; }
+  return res;
+}
 (async () => {
   const t = Date.now();
   let D = null, chegou = false, erroDash = '';
@@ -991,14 +1086,18 @@ function aplicaDash(rows, D, armas, precos, faixas) {
   const pega = async (f) => { const r = await fetch('data/' + f + '?t=' + t, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
   let precos = null;
   if (D) { try { precos = await pega('precos.json'); } catch (e) {} }
+  let faixas = [];
   for (const n of ['facas', 'armas']) {
     try {
       const j = await pega(n + '.json');
       let rows = j.rows || [];
+      if (j.meta && j.meta.armas) faixas = j.meta.armas;
       if (D) rows = aplicaDash(rows, D, n === 'armas', precos, (j.meta && j.meta.armas) || []);
       dash._set(n, { status: 'ok', data: rows });
     } catch (e) { console.error(n, e); dash._set(n, { status: 'error' }); }
   }
+  dash._set('dash_top_facas', { status: 'ok', data: melhoresDash(D, precos, false, faixas) });
+  dash._set('dash_top_armas', { status: 'ok', data: melhoresDash(D, precos, true, faixas) });
   // Recado ao lado do botão: deu certo, não chegou, ou de quando são os preços guardados
   const st = document.getElementById('dash-status');
   if (st) {
