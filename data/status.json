@@ -1,19 +1,19 @@
 {
- "atualizado_em": "2026-12-29T20:42:16.293Z",
+ "atualizado_em": "2026-12-30T01:40:24.825Z",
  "avisos": [
-  "preços da DashSkins velhos (188 h), ficaram de fora",
+  "preços da DashSkins velhos (193 h), ficaram de fora",
   "sem chave da CSFloat: a coluna CSFloat fica vazia"
  ],
  "fonte_dolar": "open.er-api.com",
- "dolar": 5.666835,
+ "dolar": 5.679702,
  "dash_at": null,
  "dash_itens": 0,
- "waxpeer": 26781,
- "market": 27935,
- "nesha_facas": 266,
- "nesha_armas": 525,
+ "waxpeer": 26707,
+ "market": 27512,
+ "nesha_facas": 281,
+ "nesha_armas": 533,
  "csfloat": {
-  "historicos_novos": 366,
+  "historicos_novos": 138,
   "anuncios": 0,
   "chave": "não",
   "erro": null,
@@ -22,13 +22,13 @@
  "facas": 100,
  "armas": 130,
  "onde_facas": {
-  "Market CSGO": 7,
-  "NeshaStore": 8,
-  "Waxpeer": 85
+  "Waxpeer": 86,
+  "NeshaStore": 9,
+  "Market CSGO": 5
  },
  "onde_armas": {
-  "Waxpeer": 58,
-  "NeshaStore": 57,
+  "Waxpeer": 54,
+  "NeshaStore": 61,
   "Market CSGO": 15
  }
 }
